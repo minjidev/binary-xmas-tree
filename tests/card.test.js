@@ -33,15 +33,15 @@ t('a link whose message is empty is refused', () => {
 });
 t('maximum length is accepted, one more is refused', () => {
   const max = '가'.repeat(C.MAXLEN);
-  assert.equal(round({ to: '가'.repeat(12), from: '나'.repeat(12), msg: max, theme: 'crimson' }).card.msg, max);
+  assert.equal(round({ to: '가'.repeat(20), from: '나'.repeat(20), msg: max, theme: 'crimson' }).card.msg, max);
   assert.equal(C.readCard(hex(['', '', max + '가', '0'].join(SEP))).status, 'bad');
-  assert.equal(C.readCard(hex(['가'.repeat(13), '', 'hi', '0'].join(SEP))).status, 'bad');
-  assert.equal(C.readCard(hex(['', '나'.repeat(13), 'hi', '0'].join(SEP))).status, 'bad');
+  assert.equal(C.readCard(hex(['가'.repeat(C.NAMELEN + 1), '', 'hi', '0'].join(SEP))).status, 'bad');
+  assert.equal(C.readCard(hex(['', '나'.repeat(C.NAMELEN + 1), 'hi', '0'].join(SEP))).status, 'bad');
 });
 t('writing more than the limit is cut on whole characters', () => {
   const c = round({ to: '👨‍👩‍👧‍👦'.repeat(3), from: 'x'.repeat(40), msg: '한'.repeat(119) + '👨‍👩‍👧‍👦', theme: 'ember' }).card;
-  assert.equal(c.to, '👨‍👩‍👧‍👦');                         // 7 code points each: only one fits in 12, none is split
-  assert.equal(c.from, 'x'.repeat(12));
+  assert.equal(c.to, '👨‍👩‍👧‍👦'.repeat(2));               // 7 code points each: two fit in 20, none is split
+  assert.equal(c.from, 'x'.repeat(20));
   assert.equal(c.msg, '한'.repeat(119));                 // the family emoji would not fit whole, so it is left out
   assert.ok(C.wellFormed(c.msg));
   assert.equal(C.clip('🎄'.repeat(200), 120), '🎄'.repeat(120));
@@ -51,7 +51,7 @@ t('the separator and other control characters cannot be typed in', () => {
   assert.equal(C.clean('a\u001fb\u0000c\u007fd\u0085e', true), 'abcde');
   assert.equal(C.clean('a\u202eb\u2066c\ufeffd', true), 'abcd');
   assert.equal(C.clean('a\u200eb\u200fc\u061cd', true), 'abcd');
-  assert.equal(C.decodeCard(C.encodeCard({ to: 'abcdefghijk  z', from: '', msg: 'hi', theme: 'ember' })).to, 'abcdefghijk');
+  assert.equal(C.decodeCard(C.encodeCard({ to: 'a'.repeat(C.NAMELEN - 1) + '  z', from: '', msg: 'hi', theme: 'ember' })).to, 'a'.repeat(C.NAMELEN - 1));
   assert.equal(C.clean('line1\r\nline2\rline3', true), 'line1\nline2\nline3');
   assert.equal(C.clean('one\ntwo', false), 'one two');
   assert.equal(C.clean('x\ud83dy', true), 'xy');        // lone surrogate
