@@ -56,12 +56,14 @@ var THEMES={
 /* If WebGL or the 3D library is unavailable, the card must still open: a light 2D tree that delivers the message. */
 /* Flat 2D binary tree for devices without WebGL. Returns paint(ctx, W, H, dpr, theme, text); the message's bits light the garland cells. */
 function flatTree(){
-  var cells=[], ROWS=24, text=null; for(var r=0;r<ROWS;r++){ var n=1+Math.round(r*1.15); for(var q=0;q<n;q++) cells.push({r:r,q:q,n:n,b:Math.random()<0.5?0:1,a:0.3+Math.random()*0.6,g:(q+r*2)%6===0}); }
+  var cells=[], ROWS=24, text=null, hintEl=document.getElementById('hint'), hintBottom=0; for(var r=0;r<ROWS;r++){ var n=1+Math.round(r*1.15); for(var q=0;q<n;q++) cells.push({r:r,q:q,n:n,b:Math.random()<0.5?0:1,a:0.3+Math.random()*0.6,g:(q+r*2)%6===0}); }
   return function(c,W,H,dpr,T,msg){
     if(msg!==text){ text=msg; var bits=[], eb=new TextEncoder().encode(msg), i, y, gi=0; for(i=0;i<eb.length;i++) for(y=7;y>=0;y--) bits.push((eb[i]>>y)&1);
       if(bits.length) cells.forEach(function(ce){ if(ce.g) ce.b=bits[gi++%bits.length]; }); }
     c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
-    var bt=document.querySelector('.bottom').getBoundingClientRect().top*H/(window.innerHeight||H), top=Math.min(H*0.12,70), fs=Math.max(9,Math.min((bt-top-40)/(ROWS+2),W/(ROWS*1.15+4)/0.62));
+    /* keep the star below the hint line; the reserved space only grows, so the tree doesn't jump when the hint clears */
+    if(hintEl&&hintEl.textContent) hintBottom=Math.max(hintBottom,hintEl.getBoundingClientRect().bottom);
+    var sc=H/(window.innerHeight||H), bt=document.querySelector('.bottom').getBoundingClientRect().top*sc, top=Math.max(Math.min(H*0.12,70),hintBottom?hintBottom*sc+12:0), fs=Math.max(9,Math.min((bt-top-40)/(ROWS+2),W/(ROWS*1.15+4)/0.62));
     c.textAlign='center'; c.textBaseline='middle'; c.font='700 '+(fs*1.9)+'px sans-serif'; c.fillStyle=T.s; c.shadowColor=T.s; c.shadowBlur=18; c.fillText('★',W/2,top+fs); c.shadowBlur=0;
     c.font='700 '+fs+'px ui-monospace,Menlo,Consolas,monospace';
     cells.forEach(function(ce){ if(!ce.g&&Math.random()<0.04) ce.b^=1; c.globalAlpha=ce.g?0.95:ce.a*(0.6+0.4*Math.random()); c.fillStyle=ce.g?T.g:(ce.r%2?T.b:T.a);
