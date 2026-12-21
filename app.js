@@ -267,7 +267,7 @@ function start(){
   '  float sa=(uTime*0.07+m*1.2)*(1.0-uText); float cs=cos(sa),sn=sin(sa);',
   '  vec3 sc=vec3(aScatter.x*cs-aScatter.z*sn,aScatter.y+mix(0.12,0.012,uText)*sin(uTime*0.6+ph*6.283),aScatter.x*sn+aScatter.z*cs);',
   '  float lead=0.0, ra=0.0, rb=0.0; bool rev=uRevOn>0.5&&!gnd&&!star;',
-  '  if(rev){ if(lead>0.5){ ra=smoothstep(1.4,2.6,uRevT); rb=smoothstep(3.7,4.7,uRevT); m=rb; } else { float st=1.2+3.0*(1.0-pow(1.0-aAux.x,2.0)); m=smoothstep(st,st+0.9,uRevT); } }',
+  '  if(rev){ if(lead>0.5){ ra=smoothstep(1.4,2.6,uRevT); rb=smoothstep(3.7,4.7,uRevT); m=rb; } else { float st=1.0+3.4*(1.0-pow(1.0-aAux.x,2.0)); m=smoothstep(st,st+1.8,uRevT); } }',
   '  if(rev&&lead>0.5) p=mix(mix(p,aMid,ra),sc,rb); else p=mix(p,sc,m);',
   '  if(uBuild>0.5&&!gnd&&!star){ float sw=m*(1.0-m)*3.2; float c2=cos(sw),s2=sin(sw); p=vec3(p.x*c2-p.z*s2,p.y+m*(1.0-m)*0.35,p.x*s2+p.z*c2); }',
   '  float boost=0.0; float wl=0.0;',
@@ -959,7 +959,7 @@ function start(){
   /* ---------- loop ---------- */
   var garP=2, barN=0;
   var grownHide=0;
-  var revOn=false, revT=0, revScale=1, REV_TOTAL=5.6, calmK=0, firstBell=false;
+  var revOn=false, revT=0, revScale=1, REV_TOTAL=6.6, calmK=0, firstBell=false;
   var t0=performance.now(), last=t0, time=0, building=true, buildDur=2.8, starLit=0.25;
   function ignite(){ starLit=1; starKick=1.7; v3.copy(star.position); pulseAt(v3); arp([79,84,88,91],0.1,0.07); grownEl.textContent=countsText(); if(!locked) demoLeft=Math.min(chars.length,22); decodeIdx=0; decodeAt=time+0.9; }
   function frame(now){
@@ -977,7 +977,7 @@ function start(){
       if(revT>=REV_TOTAL){ revOn=false; uni.uRevOn.value=0; uni.uMorph.value=1; finishReveal(); } }
     else if(building){ grownHide=time+3.2; if(!grownEl.classList.contains('show')) grownEl.classList.add('show'); uni.uMorph.value=Math.max(0,uni.uMorph.value-dt/buildDur); var cp=countsText(1-uni.uMorph.value); if(grownEl.textContent!==cp) grownEl.textContent=cp;
       if(uni.uMorph.value<=0){ building=false; ignite(); } }
-    else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*2.2);
+    else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*1.1);
     uni.uBuild.value=building?1:0;
     starLit+=(((building||mode===1||pending===1)?0.25:1)-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15+0.85*starLit;
     calmK+=(((mode===1||pending===1)?1:0)-calmK)*Math.min(1,dt*1.6); uni.uCalm.value=calmK;
@@ -1009,8 +1009,8 @@ function start(){
     cueEl.style.opacity=cueOn?1:0;
     var tOp=layoutKind===1?Math.max(0,Math.min(1,(uni.uMorph.value-0.9)/0.09)):0;
     glowMat.uniforms.uFirstOn.value=0;
-    uni.uTextDim.value+=(tOp-uni.uTextDim.value)*Math.min(1,dt*3);
-    if(tOp>0.5) textReveal=Math.min(1,textReveal+dt/1.15); else if(uni.uTextDim.value<0.03) textReveal=0;
+    uni.uTextDim.value+=(tOp-uni.uTextDim.value)*Math.min(1,dt*1.5);
+    if(tOp>0.5) textReveal=Math.min(1,textReveal+dt/2.0); else if(uni.uTextDim.value<0.03) textReveal=0;
     glowMat.uniforms.uOp.value=uni.uTextDim.value; glowMat.uniforms.uReveal.value=textReveal; glowMesh.visible=uni.uTextDim.value>0.004||glowMat.uniforms.uFirstOn.value>0.004;
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);

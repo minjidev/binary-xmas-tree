@@ -28,6 +28,11 @@
 *{box-sizing:border-box}
 html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none}
+/* keepsake viewer (iPhone / in-app browsers): the page can't write to Photos, so the image is shown to long-press */
+#ks{position:fixed;inset:0;z-index:60;background:rgba(3,5,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+#ks[hidden]{display:none}
+#ksImg{max-width:100%;max-height:74vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#ksTip{margin:0;color:var(--acc);font:400 13px/1.5 var(--mono);text-align:center}
 input{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--mono);-webkit-font-smoothing:antialiased}
@@ -230,6 +235,7 @@ body.flat #cue{display:none!important}
 <div id="lift" aria-hidden="true"></div>
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
+<div id="ks" hidden role="dialog" aria-modal="true"><img id="ksImg" alt=""><p id="ksTip"></p><button id="ksClose" class="lnk" type="button">닫기</button></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="트리 보내기">
   <form class="letter" id="cardForm" action="#">
     <div class="ln"><label class="k" for="f-to">TO</label><input id="f-to" type="text" maxlength="12" autocomplete="off" enterkeyhint="next" placeholder="받는 사람"></div>
