@@ -27,7 +27,7 @@ function hashNow(){ var h=''; try{ h=String(location.hash||''); }catch(e){} retu
 /* ---------- analytics (Google Analytics 4) ----------
    Off until GA_ID is filled in. What is sent: the page address WITHOUT its #fragment (that is where the letter lives),
    and the event names below with fixed-vocabulary parameters. Never the message, the names, the link or anything typed. */
-var GA_ID='';                                          /* e.g. 'G-XXXXXXXXXX' */
+var GA_ID='G-7HHMM8DSE2';                                          /* e.g. 'G-XXXXXXXXXX' */
 var EVENTS={card_view:1,star_open:1,compose_open:1,card_write:1,card_preview:1,link_share:1,link_invalid:1};
 var PARAM_VALUES={role:['visitor','recipient','sender'],method:['share','copy','manual'],lang:['ko','en'],theme:THEME_KEYS};
 var gaOn=false, sentOnce={};
@@ -54,22 +54,32 @@ var THEMES={
 };
 
 /* If WebGL or the 3D library is unavailable, the card must still open: a light 2D tree that delivers the message. */
+/* Flat 2D binary tree for devices without WebGL. Returns paint(ctx, W, H, dpr, theme, text); the message's bits light the garland cells. */
+function flatTree(){
+  var cells=[], ROWS=24, text=null, hintEl=document.getElementById('hint'), hintBottom=0; for(var r=0;r<ROWS;r++){ var n=1+Math.round(r*1.15); for(var q=0;q<n;q++) cells.push({r:r,q:q,n:n,b:Math.random()<0.5?0:1,a:0.3+Math.random()*0.6,g:(q+r*2)%6===0}); }
+  return function(c,W,H,dpr,T,msg){
+    if(msg!==text){ text=msg; var bits=[], eb=new TextEncoder().encode(msg), i, y, gi=0; for(i=0;i<eb.length;i++) for(y=7;y>=0;y--) bits.push((eb[i]>>y)&1);
+      if(bits.length) cells.forEach(function(ce){ if(ce.g) ce.b=bits[gi++%bits.length]; }); }
+    c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+    /* keep the star below the hint line; the reserved space only grows, so the tree doesn't jump when the hint clears */
+    if(hintEl&&hintEl.textContent) hintBottom=Math.max(hintBottom,hintEl.getBoundingClientRect().bottom);
+    var sc=H/(window.innerHeight||H), bt=document.querySelector('.bottom').getBoundingClientRect().top*sc, top=Math.max(Math.min(H*0.12,70),hintBottom?hintBottom*sc+12:0), fs=Math.max(9,Math.min((bt-top-40)/(ROWS+2),W/(ROWS*1.15+4)/0.62));
+    c.textAlign='center'; c.textBaseline='middle'; c.font='700 '+(fs*1.9)+'px sans-serif'; c.fillStyle=T.s; c.shadowColor=T.s; c.shadowBlur=18; c.fillText('★',W/2,top+fs); c.shadowBlur=0;
+    c.font='700 '+fs+'px ui-monospace,Menlo,Consolas,monospace';
+    cells.forEach(function(ce){ if(!ce.g&&Math.random()<0.04) ce.b^=1; c.globalAlpha=ce.g?0.95:ce.a*(0.6+0.4*Math.random()); c.fillStyle=ce.g?T.g:(ce.r%2?T.b:T.a);
+      c.fillText(ce.b,W/2+(ce.q-(ce.n-1)/2)*fs*0.62,top+fs*2.6+ce.r*fs); }); c.globalAlpha=1; };
+}
+
+/* three.js itself failed to load: a reading-only page (no composer, music or keepsake; those live in start()). */
 function liteMode(){
   var cv0=document.getElementById('stage'), cv=cv0.cloneNode(false), c=null; cv0.parentNode.replaceChild(cv,cv0); try{ c=cv.getContext('2d'); }catch(e){}
   document.body.classList.add('lite'); var LS=STR[pickLang()];
   var got=Card.readCard(hashNow()), card=got.status==='ok'?got.card:null;
   var T=THEMES[card?card.theme:'ember']; document.body.setAttribute('data-theme',card?card.theme:'ember');
   var titleEl=document.getElementById('title'), hint=document.getElementById('hint'), toLine=document.getElementById('toLine'), fromLine=document.getElementById('fromLine'), openBtn=document.getElementById('openBtn');
-  var text=card?card.msg:DEFAULT_MSG, bits=[], eb=new TextEncoder().encode(text); for(var i=0;i<eb.length;i++) for(var y=7;y>=0;y--) bits.push((eb[i]>>y)&1);
-  var cells=[], ROWS=24; for(var r=0;r<ROWS;r++){ var n=1+Math.round(r*1.15); for(var q=0;q<n;q++) cells.push({r:r,q:q,n:n,b:Math.random()<0.5?0:1,a:0.3+Math.random()*0.6,g:(q+r*2)%6===0}); }
-  var gi=0; cells.forEach(function(ce){ if(ce.g){ ce.b=bits[gi++%bits.length]; } });
+  var text=card?card.msg:DEFAULT_MSG, paint=flatTree();
   function draw(){ if(!c) return; var dpr=Math.min(window.devicePixelRatio||1,2), W=window.innerWidth, H=window.innerHeight; if(cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-    c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
-    var bt=document.querySelector('.bottom').getBoundingClientRect().top, top=Math.min(H*0.12,70), fs=Math.max(9,Math.min((bt-top-40)/(ROWS+2),W/(ROWS*1.15+4)/0.62));
-    c.textAlign='center'; c.textBaseline='middle'; c.font='700 '+(fs*1.9)+'px sans-serif'; c.fillStyle=T.s; c.shadowColor=T.s; c.shadowBlur=18; c.fillText('★',W/2,top+fs); c.shadowBlur=0;
-    c.font='700 '+fs+'px ui-monospace,Menlo,Consolas,monospace';
-    cells.forEach(function(ce){ if(!ce.g&&Math.random()<0.04) ce.b^=1; c.globalAlpha=ce.g?0.95:ce.a*(0.6+0.4*Math.random()); c.fillStyle=ce.g?T.g:(ce.r%2?T.b:T.a);
-      c.fillText(ce.b,W/2+(ce.q-(ce.n-1)/2)*fs*0.62,top+fs*2.6+ce.r*fs); }); c.globalAlpha=1; }
+    paint(c,W,H,dpr,T,text); }
   draw(); setInterval(draw,450); window.addEventListener('resize',draw);
   function open(){ if(!card||document.body.classList.contains('opened')) return; document.body.classList.remove('locked'); document.body.classList.add('opened');
     titleEl.textContent=card.msg.replace(/\s*\n\s*/g,' '); titleEl.className=(/^[\x20-\x7e]+$/.test(titleEl.textContent)?'':'kr ')+(Array.from(card.msg).length>40?'long':(Array.from(card.msg).length>16?'mid':'')); hint.textContent=''; track('star_open',{role:'recipient'},true); }
@@ -86,9 +96,23 @@ function start(){
   var canvas=document.getElementById('stage');
   var MOBILE0=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
   if(!window.THREE){ liteMode(); return; }
-  var renderer;
+  var renderer, flat=false;
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:true,powerPreference:MOBILE0?'default':'high-performance'});}
-  catch(e){ liteMode(); return; }
+  catch(e){   /* no WebGL: keep every feature, swap only the 3D picture for the flat tree */
+    var cv1=canvas.cloneNode(false); canvas.parentNode.replaceChild(cv1,canvas); canvas=cv1;
+    renderer=flatRenderer(canvas); flat=true;
+    if(!renderer){ liteMode(); return; }
+    document.body.classList.add('flat');
+  }
+  /* Stands in for THREE.WebGLRenderer (only these five members are used). Repaints on resize, otherwise at the lite page's 450 ms flicker. */
+  function flatRenderer(cv){
+    var c=null; try{ c=cv.getContext('2d'); }catch(e){} if(!c) return null;
+    var paint=flatTree(), dpr=1, w=1, h=1, last=0, dirty=true;
+    return { domElement:cv, setClearColor:function(){}, setPixelRatio:function(p){ dpr=p; },
+      setSize:function(W,H){ w=W; h=H; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); dirty=true; },
+      render:function(){ var now=performance.now(); if(!dirty&&now-last<450) return; dirty=false; last=now;
+        paint(c,w,h,dpr,THEMES[state.theme]||THEMES.ember,card?card.msg:DEFAULT_MSG); } };
+  }
   var glLost=false, glLostAt=0, glWarned=false;
   canvas.addEventListener('webglcontextlost',function(e){ e.preventDefault(); glLost=true; glLostAt=performance.now(); },false);
   canvas.addEventListener('webglcontextrestored',function(){ glLost=false; glWarned=false; try{ drawAtlas(); if(typeof starTex!=='undefined'&&starTex) starTex.needsUpdate=true; if(typeof sharpTex!=='undefined'&&sharpTex) sharpTex.needsUpdate=true; resize(); }catch(e){} },false);
@@ -354,9 +378,11 @@ function start(){
       var lens=words.map(function(w){return Array.from(w).length;}), total=lens.reduce(function(a,b){return a+b;},0)+words.length-1;
       var L=Math.min(words.length,Math.max(1,Math.ceil(total/maxc))), best=null, bestCost=1e9;
       for(;L<=words.length;L++){ best=null; bestCost=1e9;
+        /* rest[z]: width of words z.. with their spaces; prunes splits whose remaining words can't fit in the lines left (was exponential on many short words) */
+        var rest=[]; rest[words.length]=0; for(var z=words.length-1;z>=0;z--) rest[z]=rest[z+1]+lens[z]+1;
         (function rec(i,left,cur,acc){ if(left===1){ var w=-1; for(var x=i;x<words.length;x++) w+=lens[x]+1; var a2=acc.concat([w]); if(Math.max.apply(null,a2)>maxc) return;
             var cost=Math.max.apply(null,a2)*10-Math.min.apply(null,a2); if(cost<bestCost){ bestCost=cost; best=cur.concat([words.slice(i).join(' ')]); } return; }
-          var w2=-1; for(var j=i;j<=words.length-left;j++){ w2+=lens[j]+1; if(w2>maxc) break; rec(j+1,left-1,cur.concat([words.slice(i,j+1).join(' ')]),acc.concat([w2])); } })(0,L,[],[]);
+          var w2=-1; for(var j=i;j<=words.length-left;j++){ w2+=lens[j]+1; if(w2>maxc) break; if(rest[j+1]<=(left-1)*(maxc+1)) rec(j+1,left-1,cur.concat([words.slice(i,j+1).join(' ')]),acc.concat([w2])); } })(0,L,[],[]);
         if(best) break; }
       return best||words;
     }
@@ -615,12 +641,15 @@ function start(){
     }
   }
   function setMusic(on){
-    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { try{actx.resume();}catch(e){} master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
+    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
     else if(actx){ master.gain.setTargetAtTime(0,actx.currentTime,0.12); }
     sndBtn.setAttribute('aria-pressed',musicOn?'true':'false'); sndBtn.textContent=musicOn?'♪ ON':'♪ OFF';
   }
   var autoTried=false;
   function firstGesture(){ if(autoTried) return; autoTried=true; setMusic(true); }
+  /* touch pointerdown doesn't count as a user activation, so the context can stay suspended: retry on pointerup/click/touchend */
+  function resumeAudio(){ if(!actx||actx.state==='running') return; try{ var rp=actx.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
+  ['pointerup','click','touchend'].forEach(function(ev){ document.addEventListener(ev,function(){ if(musicOn) resumeAudio(); },true); });
   sndBtn.addEventListener('click',function(){ autoTried=true; setMusic(!musicOn); });
   var PENT=[72,74,76,79,81,84,86,88,91,93,96];
   function ring(h,vel){ if(!actx||!musicOn) return; var ix=Math.max(0,Math.min(PENT.length-1,Math.floor(h*PENT.length))); bell(PENT[ix],actx.currentTime+0.01,vel||0.22,2.4); }
@@ -716,6 +745,7 @@ function start(){
   function toggleScatter(){ if(locked){ if(uni.uTime.value>=3) reveal(); return; } if(!card) track('star_open',{role:'visitor'},true); starTapped=true; tipAt=0; var cur=pending!==null?pending:mode; goMode(cur===0?1:0); }
   function pulseAt(local){ var pv=uni.uPulse.value[pulseN%3]; pv.set(local.x,local.y,local.z,uni.uTime.value); pulseN++; }
   function tap(e){
+    if(flat){ toggleScatter(); return; }   /* the flat tree has no 3D star to hit-test: any tap acts as the star */
     star.getWorldPosition(v3); v3.project(camera);
     var sx=(v3.x+1)/2*W, sy=(1-v3.y)/2*Hh;
     if(Math.hypot(sx-e.clientX,sy-e.clientY)<(locked?80:Math.max(40,W*0.05))){ toggleScatter(); pulseAt(star.position); return; }
@@ -788,7 +818,7 @@ function start(){
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!sheet.hidden) closeSheet(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!sheet.hidden) closeSheet(); });
   var fBits=document.getElementById('f-bits'), fCount=document.getElementById('f-count');
   function sheetMeta(){ var v=fMsg.value, n=Array.from(v).length, t=''; if(v.trim()){ var bb=new TextEncoder().encode(plainOf(v)); for(var x=0;x<bb.length;x++){ var o=bb[x].toString(2); while(o.length<8) o='0'+o; t+=o+' '; } }
     fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(2,v.split('\n').length,Math.ceil(n/(n>70?22:(n>32?18:14))))); fMsg.style.fontSize=n>70?'17px':(n>32?'21px':''); }
@@ -799,12 +829,12 @@ function start(){
     el.addEventListener('input',function(){ scrub(el,a[1],a[2]); }); el.addEventListener('blur',function(){ el.__ime=false; scrub(el,a[1],a[2]); }); });
   fMsg.addEventListener('change',function(){ if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true); });
   fMsg.addEventListener('input',function(e){
-    if(!e.isComposing){ var ls=fMsg.value.split('\n'); if(ls.length>8) fMsg.value=ls.slice(0,8).join('\n')+ls.slice(8).join(' '); }
+    if(!e.isComposing){ var ls=fMsg.value.split('\n'); if(ls.length>8) fMsg.value=ls.slice(0,7).concat(ls.slice(7).join(' ')).join('\n'); }
     sheetMeta(); setMsgLive(fMsg.value); refreshLink();
     var cs=Array.from(fMsg.value), lc=cs[cs.length-1]; if(cs.length>lastLen&&lc&&/\S/.test(lc)&&actx&&musicOn) bell(charNote(lc).m,actx.currentTime+0.01,0.06,1.2); lastLen=cs.length; });
   fTo.addEventListener('input',refreshLink); fFrom.addEventListener('input',refreshLink);
-  fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); fMsg.focus(); } });
-  fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); fFrom.blur(); } });
+  fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fMsg.focus(); } });
+  fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fFrom.blur(); } });
   var EXTERNAL=true, makeBtn=document.getElementById('makeLink'), saveBtn=document.getElementById('saveBtn');
   function makeKeepsake(){
     var KW=1080, KH=1920, out=document.createElement('canvas'); out.width=KW; out.height=KH; var c=out.getContext('2d');
@@ -839,6 +869,7 @@ function start(){
   window.__keepsake=makeKeepsake;
   if(EXTERNAL) saveBtn.hidden=false;
   saveBtn.addEventListener('click',function(){
+    if(glLost) return;
     var cv; try{ cv=makeKeepsake(); }catch(e){ return; }
     cv.toBlob(function(b){ if(!b) return;
       function dl(){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); }

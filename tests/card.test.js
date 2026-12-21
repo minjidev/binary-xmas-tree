@@ -50,6 +50,8 @@ t('writing more than the limit is cut on whole characters', () => {
 t('the separator and other control characters cannot be typed in', () => {
   assert.equal(C.clean('a\u001fb\u0000c\u007fd\u0085e', true), 'abcde');
   assert.equal(C.clean('a\u202eb\u2066c\ufeffd', true), 'abcd');
+  assert.equal(C.clean('a\u200eb\u200fc\u061cd', true), 'abcd');
+  assert.equal(C.decodeCard(C.encodeCard({ to: 'abcdefghijk  z', from: '', msg: 'hi', theme: 'ember' })).to, 'abcdefghijk');
   assert.equal(C.clean('line1\r\nline2\rline3', true), 'line1\nline2\nline3');
   assert.equal(C.clean('one\ntwo', false), 'one two');
   assert.equal(C.clean('x\ud83dy', true), 'xy');        // lone surrogate
@@ -71,6 +73,8 @@ t('control characters inside a link are refused, not cleaned', () => {
   assert.equal(C.readCard(hex(['', 'a\nb', 'hi', '0'].join(SEP))).status, 'bad');
   assert.equal(C.readCard(hex(['', '', 'hi\u202e', '0'].join(SEP))).status, 'bad');
   assert.equal(C.readCard(hex(['', '', 'hi\u0007', '0'].join(SEP))).status, 'bad');
+  for (const ch of ['\u061c', '\u200e', '\u200f']) assert.equal(C.readCard(hex(['', '', 'hi' + ch, '0'].join(SEP))).status, 'bad');
+  assert.equal(C.readCard('c-efbbbf78' + '1f1f6869' + '1f30').status, 'bad');   // leading BOM is refused, not stripped
 });
 t('malformed encodings are refused', () => {
   for (const h of ['c-', 'b-', 'c-abc', 'c-zz', 'c-ABCD', 'c-41 42', 'b-!!!!', 'b-a', 'b-a+b/', 'c-' + 'ff'.repeat(10), 'c-c328', 'c-eda080', 'b-_w', 'c-%41'])
