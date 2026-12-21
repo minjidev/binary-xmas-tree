@@ -916,11 +916,10 @@ function start(){
     scrub(fTo,false,Card.NAMELEN); scrub(fFrom,false,Card.NAMELEN); scrub(fMsg,true,MAXLEN);
     var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name;
     fLink.value=url; if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
-    function done(k){ track('link_share',{method:k==='sent'?'share':'copy',theme:state.theme,lang:L()}); makeBtn.textContent=T(k); setTimeout(function(){ makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy'); },2200); }
+    function done(k){ track('link_share',{method:'copy',theme:state.theme,lang:L()}); makeBtn.textContent=T(k); setTimeout(function(){ makeBtn.textContent=T('copy'); },2200); }
     function manual(){ track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     function copy(){ try{ navigator.clipboard.writeText(url).then(function(){ done('copied'); },manual); }catch(x){ manual(); } }
-    if(EXTERNAL&&navigator.share){ try{ navigator.share({title:T('shareTitle'),text:T('shareText'),url:url}).then(function(){ done('sent'); },function(err){ if(!err||err.name!=='AbortError') copy(); }); }catch(x){ copy(); } }
-    else copy();
+    copy();   /* straight to the clipboard, no share sheet; if the browser refuses, the link is shown to copy by hand */
   });
   /* preview exactly what the recipient will see */
   document.getElementById('pvBtn').addEventListener('click',function(){
@@ -960,7 +959,7 @@ function start(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
-    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy');
+    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T('copy');
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(card.from?T('lockFrom')(card.from):T('lock')); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
   }
