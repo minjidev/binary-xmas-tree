@@ -127,7 +127,7 @@ h1{margin:0;font:400 clamp(26px,7vw,40px)/1.25 "Diphylleia",Georgia,serif;letter
 }
 @media (max-height:640px){ .bottom{gap:7px} h1{font-size:26px} #stat{display:none} }
 @media (max-height:480px){ h1,#decode{display:none} .bottom{gap:6px} }
-@media (max-height:560px){ .letter .fine,#f-bits{display:none} .letter{padding-top:14px} .letter textarea{font-size:22px;padding-top:12px} }
+@media (max-height:560px){ .letter .fine,#f-bits{display:none} .letter{padding-top:14px} }
 .tofrom{font:400 13px/1.2 var(--mono);letter-spacing:.2em;color:var(--acc);text-align:center;min-height:0;pointer-events:none;padding:5px 14px;border-radius:999px;
   background:radial-gradient(closest-side,rgba(4,7,10,.92),rgba(4,7,10,.75) 70%,rgba(4,7,10,0));text-shadow:0 0 6px #04070a,0 0 2px #04070a}
 .tofrom:empty{display:none}
@@ -153,7 +153,7 @@ body.locked #more,body.locked #moreBtn,body.locked #sendBtn,body.locked #saveBtn
 #grown{display:none;font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
 h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s,transform 3.2s cubic-bezier(.2,.7,.2,1)}
 body.settling #title{transition:none;transform:translateY(var(--letter-lift));opacity:1}
-body.opened:not(.lite) #title{display:block;width:min(88vw,440px);max-height:none;overflow:hidden;white-space:nowrap;text-wrap:nowrap;text-overflow:ellipsis;cursor:pointer}
+body.opened:not(.lite) #title{display:block;width:min(88vw,440px);max-height:none;overflow:hidden;white-space:nowrap;text-wrap:nowrap;text-overflow:ellipsis;cursor:pointer;font-size:clamp(17px,4.9vw,19px);line-height:1.5;text-shadow:none}
 #letterDialog{width:min(88vw,600px);max-height:76dvh;padding:26px 22px 20px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);border-radius:18px;background:#0b100f;color:var(--ink);box-shadow:0 24px 80px #000;overflow:auto}
 #letterDialog::backdrop{background:rgba(2,5,4,.78);backdrop-filter:blur(3px)}
 #letterText{white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font:400 clamp(20px,5.2vw,30px)/1.55 "Diphylleia",serif}
@@ -186,17 +186,17 @@ body.revealing #sendBtn,body.revealing #saveBtn,body.revealing #fromLine{visibil
   font:400 12px/1 var(--mono);letter-spacing:.04em;padding:calc(env(safe-area-inset-top) + 11px) 12px 11px;cursor:pointer}
 #pv b{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body.pv .top{top:36px}
-/* after opening the preview: copy link (primary), save image, then edit / start a new one */
-#pvActs{display:none;gap:22px}
-body.pv.opened #pvActs{display:flex}
+/* after opening the preview: one button (copy link) and one quiet text link (save image). Going back is the bar at the top. */
+#pvBr{display:none}
+body.pv.opened #pvBr{display:block;flex-basis:100%;height:0}
 body.opened .bottom,body:not(.locked):not(.opened):not(.revealing) .bottom{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:8px;row-gap:8px}
-body:not(.locked) .bottom>#toLine,body:not(.locked) .bottom>#title,body:not(.locked) .bottom>#fromLine,body.pv.opened #pvActs{flex-basis:100%}
+body:not(.locked) .bottom>#toLine,body:not(.locked) .bottom>#title,body:not(.locked) .bottom>#fromLine{flex-basis:100%}
 body:not(.locked) #sendBtn,body:not(.locked) #saveBtn{flex:0 1 auto;max-width:calc(50% - 4px);white-space:normal;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(13px,3.33vw,14px);line-height:1.3;padding:9px 10px}
-body.pv.opened #pvActs{justify-content:center}
 body.pv.opened h1{max-height:min(18vh,150px)}
-#pvActs button{background:none;border:0;color:var(--dim);font:400 clamp(13px,3.33vw,14px)/1 "Diphylleia",serif;letter-spacing:.02em;cursor:pointer;padding:8px 4px;text-decoration:underline;text-underline-offset:4px}
-#pvActs button:hover{color:var(--ink)}
-#pvActs button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+body.pv.opened #sendBtn{max-width:none;background:transparent;color:var(--acc);font-weight:400;font-size:15px;letter-spacing:.06em;padding:12px 32px;box-shadow:none;margin-top:6px}
+body.pv.opened #sendBtn:hover{background:color-mix(in srgb,var(--acc) 12%,transparent);filter:none}
+body.pv.opened #saveBtn{max-width:none;border:0;background:none;color:var(--dim);letter-spacing:.04em;padding:10px 12px;margin-top:-6px}
+body.pv.opened #saveBtn:hover{color:var(--ink)}
 body.pv .hint{margin-top:36px}
 .letter .acts .cta{padding:11px 16px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;background:linear-gradient(to top,rgba(2,5,4,.88) 30%,rgba(2,5,4,.12));z-index:5;overflow:auto}
@@ -225,7 +225,7 @@ body.pv .hint{margin-top:36px}
 /* keyboard up: only the three fields and the count stay, so the tree keeps most of what the keyboard leaves */
 body.kbd .letter{padding:12px 24px 10px;gap:2px}
 body.kbd #sheet>.themes,body.kbd #f-priv,body.kbd #linkBox,body.kbd .letter .acts,body.kbd #f-bits{display:none}
-body.kbd .letter textarea{max-height:70px;padding:8px 0 2px;font-size:18px}
+body.kbd .letter textarea{max-height:70px;padding:8px 0 2px}
 body.kbd .letter .ln{padding:0 0 4px}
 body.kbd .letter .meta{margin-top:6px;justify-content:flex-end}
 body.kbd #sheet{background:none}
@@ -256,8 +256,8 @@ body.flat #cue{display:none!important}
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
   <button id="sendBtn" class="cta solid" type="button">트리 편지 쓰기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
-  <button id="saveBtn" class="lnk" type="button" hidden>이미지로 간직하기</button>
-  <div id="pvActs"><button id="pvEdit" type="button">↩ 수정하기</button><button id="pvNew" type="button">새로 쓰기</button></div>
+  <i id="pvBr" aria-hidden="true"></i>
+  <button id="saveBtn" class="lnk" type="button" hidden>이미지로 저장하기</button>
 </div>
 <button id="pv" type="button" hidden><span id="pvTxt">받는 사람 화면 미리보기 중 </span><b id="pvBack">돌아가기 ↩</b></button>
 <button id="bad" type="button" hidden role="alert"></button>
@@ -292,8 +292,8 @@ body.flat #cue{display:none!important}
     <div class="acts">
       <button class="x" type="button" id="sheetClose">닫기</button>
       <span class="sp"></span>
-      <button class="cta" type="button" id="pvBtn">미리보기</button>
-      <button class="cta solid" type="submit" id="makeLink">링크 복사하기</button>
+      <button class="cta" type="submit" id="makeLink">링크 복사하기</button>
+      <button class="cta solid" type="button" id="pvBtn">미리보기</button>
     </div>
   </form>
 </div>

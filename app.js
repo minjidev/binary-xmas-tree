@@ -4,15 +4,15 @@ var DEFAULT_MSG='Merry Christmas';
 var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
   ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
-      send:'트리 편지 쓰기 →',reply:'나도 편지 쓰기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
+      send:'트리 편지 쓰기 →',reply:'나도 편지 쓰기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      close:'닫기',reopen:'편지 전체 보기',preview:'미리보기',edit:'↩ 수정하기',fresh:'새로 쓰기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
-      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
+      close:'닫기',reopen:'편지 전체 보기',preview:'미리보기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
+      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      close:'Close',reopen:'Read the full letter',preview:'Preview',edit:'↩ Edit',fresh:'Write a new one',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
-      manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
+      close:'Close',reopen:'Read the full letter',preview:'Preview',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
+      manual:'Press and hold the link to copy it, then paste it into a chat.',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
 /* The card codec and every check on what arrives in the link live in card.js. */
@@ -834,7 +834,7 @@ function start(){
   function reveal(){
     if(!previewing) track('star_open',{role:'recipient'},true);
     locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
-    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?'copy':'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
+    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?(navigator.share?'share':'copy'):'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
     v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
   }
   function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); if(card){ document.body.classList.add('opened'); titleEl.setAttribute('role','button'); titleEl.setAttribute('aria-label',T('reopen')); titleEl.tabIndex=0; } }
@@ -866,7 +866,7 @@ function start(){
   window.addEventListener('orientationchange',function(){ baseVH=0; setTimeout(kbdState,400); });
   function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   function refreshLink(){ state.to=fTo.value.trim(); state.from=fFrom.value.trim(); if(!linkBox.hidden){ fLink.value=SHARE_BASE+'#'+cardName(); fNote.textContent=''; } }
-  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ copyCard(sendBtn,function(){ return T(sendMode); }); return; } openSheet(); });
+  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ (sendMode==='share'?shareCard:copyCard)(sendBtn,function(){ return T(sendMode); }); return; } openSheet(); });
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
@@ -949,9 +949,12 @@ function start(){
     function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
   }
-  document.getElementById('pvEdit').addEventListener('click',function(){ exitPreview(); });
-  /* another letter for someone else: the sender's name and the colour stay, the rest starts empty */
-  document.getElementById('pvNew').addEventListener('click',function(){ if(draft){ draft.to=''; draft.msg=''; } exitPreview(); try{ fTo.focus(); }catch(x){} });
+  /* Where the system share sheet exists the main button opens it with the link alone: the link preview already carries
+     the words, and the sender adds their own. Closing the sheet does nothing; any other failure falls back to copying. */
+  function shareCard(btn,label){
+    var name=cardName(); if(!name) return;
+    try{ navigator.share({url:SHARE_BASE+'#'+name}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); btn.textContent=T('sent'); setTimeout(function(){ btn.textContent=label(); },2200); },function(e){ if(!e||e.name!=='AbortError') copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
+  }
   /* preview exactly what the recipient will see */
   document.getElementById('pvBtn').addEventListener('click',function(){
     state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
@@ -989,7 +992,7 @@ function start(){
   var langBtn=document.getElementById('lang');
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
-    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); document.getElementById('pvEdit').textContent=T('edit'); document.getElementById('pvNew').textContent=T('fresh'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
+    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
     document.getElementById('sheetClose').textContent=T('close'); document.getElementById('letterClose').textContent=T('close'); if(card&&!locked) titleEl.setAttribute('aria-label',T('reopen')); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T('copy');
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(''); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
