@@ -722,7 +722,7 @@ function start(){
   function layoutCam(force){
     if(!force&&mode===1&&textBox) return;      /* a phone showing the message: the text was placed for this aim, so keep it until the tree returns or the screen changes */
     var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.min(Hh*0.22,92):Math.min(Hh*0.12,56))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
-    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.6*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
+    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.75*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
     baseDistT=d; lookYT=0.02+((topPx+freeH/2)-Hh/2)*(2*d*tn)/Hh;
     if(!camInit){ camInit=true; baseDist=baseDistT; lookY=lookYT; }
   }
