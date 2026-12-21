@@ -376,9 +376,11 @@ function start(){
       var lens=words.map(function(w){return Array.from(w).length;}), total=lens.reduce(function(a,b){return a+b;},0)+words.length-1;
       var L=Math.min(words.length,Math.max(1,Math.ceil(total/maxc))), best=null, bestCost=1e9;
       for(;L<=words.length;L++){ best=null; bestCost=1e9;
+        /* rest[z]: width of words z.. with their spaces; prunes splits whose remaining words can't fit in the lines left (was exponential on many short words) */
+        var rest=[]; rest[words.length]=0; for(var z=words.length-1;z>=0;z--) rest[z]=rest[z+1]+lens[z]+1;
         (function rec(i,left,cur,acc){ if(left===1){ var w=-1; for(var x=i;x<words.length;x++) w+=lens[x]+1; var a2=acc.concat([w]); if(Math.max.apply(null,a2)>maxc) return;
             var cost=Math.max.apply(null,a2)*10-Math.min.apply(null,a2); if(cost<bestCost){ bestCost=cost; best=cur.concat([words.slice(i).join(' ')]); } return; }
-          var w2=-1; for(var j=i;j<=words.length-left;j++){ w2+=lens[j]+1; if(w2>maxc) break; rec(j+1,left-1,cur.concat([words.slice(i,j+1).join(' ')]),acc.concat([w2])); } })(0,L,[],[]);
+          var w2=-1; for(var j=i;j<=words.length-left;j++){ w2+=lens[j]+1; if(w2>maxc) break; if(rest[j+1]<=(left-1)*(maxc+1)) rec(j+1,left-1,cur.concat([words.slice(i,j+1).join(' ')]),acc.concat([w2])); } })(0,L,[],[]);
         if(best) break; }
       return best||words;
     }
@@ -637,12 +639,15 @@ function start(){
     }
   }
   function setMusic(on){
-    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { try{actx.resume();}catch(e){} master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
+    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
     else if(actx){ master.gain.setTargetAtTime(0,actx.currentTime,0.12); }
     sndBtn.setAttribute('aria-pressed',musicOn?'true':'false'); sndBtn.textContent=musicOn?'♪ ON':'♪ OFF';
   }
   var autoTried=false;
   function firstGesture(){ if(autoTried) return; autoTried=true; setMusic(true); }
+  /* touch pointerdown doesn't count as a user activation, so the context can stay suspended: retry on pointerup/click/touchend */
+  function resumeAudio(){ if(!actx||actx.state==='running') return; try{ var rp=actx.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
+  ['pointerup','click','touchend'].forEach(function(ev){ document.addEventListener(ev,function(){ if(musicOn) resumeAudio(); },true); });
   sndBtn.addEventListener('click',function(){ autoTried=true; setMusic(!musicOn); });
   var PENT=[72,74,76,79,81,84,86,88,91,93,96];
   function ring(h,vel){ if(!actx||!musicOn) return; var ix=Math.max(0,Math.min(PENT.length-1,Math.floor(h*PENT.length))); bell(PENT[ix],actx.currentTime+0.01,vel||0.22,2.4); }
@@ -811,7 +816,7 @@ function start(){
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!sheet.hidden) closeSheet(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!sheet.hidden) closeSheet(); });
   var fBits=document.getElementById('f-bits'), fCount=document.getElementById('f-count');
   function sheetMeta(){ var v=fMsg.value, n=Array.from(v).length, t=''; if(v.trim()){ var bb=new TextEncoder().encode(plainOf(v)); for(var x=0;x<bb.length;x++){ var o=bb[x].toString(2); while(o.length<8) o='0'+o; t+=o+' '; } }
     fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(2,v.split('\n').length,Math.ceil(n/(n>70?22:(n>32?18:14))))); fMsg.style.fontSize=n>70?'17px':(n>32?'21px':''); }
@@ -822,12 +827,12 @@ function start(){
     el.addEventListener('input',function(){ scrub(el,a[1],a[2]); }); el.addEventListener('blur',function(){ el.__ime=false; scrub(el,a[1],a[2]); }); });
   fMsg.addEventListener('change',function(){ if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true); });
   fMsg.addEventListener('input',function(e){
-    if(!e.isComposing){ var ls=fMsg.value.split('\n'); if(ls.length>8) fMsg.value=ls.slice(0,8).join('\n')+ls.slice(8).join(' '); }
+    if(!e.isComposing){ var ls=fMsg.value.split('\n'); if(ls.length>8) fMsg.value=ls.slice(0,7).concat(ls.slice(7).join(' ')).join('\n'); }
     sheetMeta(); setMsgLive(fMsg.value); refreshLink();
     var cs=Array.from(fMsg.value), lc=cs[cs.length-1]; if(cs.length>lastLen&&lc&&/\S/.test(lc)&&actx&&musicOn) bell(charNote(lc).m,actx.currentTime+0.01,0.06,1.2); lastLen=cs.length; });
   fTo.addEventListener('input',refreshLink); fFrom.addEventListener('input',refreshLink);
-  fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); fMsg.focus(); } });
-  fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); fFrom.blur(); } });
+  fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fMsg.focus(); } });
+  fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fFrom.blur(); } });
   var EXTERNAL=true, makeBtn=document.getElementById('makeLink'), saveBtn=document.getElementById('saveBtn');
   function makeKeepsake(){
     var KW=1080, KH=1920, out=document.createElement('canvas'); out.width=KW; out.height=KH; var c=out.getContext('2d');
@@ -862,6 +867,7 @@ function start(){
   window.__keepsake=makeKeepsake;
   if(EXTERNAL) saveBtn.hidden=false;
   saveBtn.addEventListener('click',function(){
+    if(glLost) return;
     var cv; try{ cv=makeKeepsake(); }catch(e){ return; }
     cv.toBlob(function(b){ if(!b) return;
       function dl(){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); }
