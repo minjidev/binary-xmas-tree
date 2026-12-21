@@ -186,17 +186,11 @@ body.revealing #sendBtn,body.revealing #saveBtn,body.revealing #fromLine{visibil
   font:400 12px/1 var(--mono);letter-spacing:.04em;padding:calc(env(safe-area-inset-top) + 11px) 12px 11px;cursor:pointer}
 #pv b{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body.pv .top{top:36px}
-/* after opening the preview: one button (copy link) and one quiet text link (save image). Going back is the bar at the top. */
-#pvBr{display:none}
-body.pv.opened #pvBr{display:block;flex-basis:100%;height:0}
 body.opened .bottom,body:not(.locked):not(.opened):not(.revealing) .bottom{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:8px;row-gap:8px}
 body:not(.locked) .bottom>#toLine,body:not(.locked) .bottom>#title,body:not(.locked) .bottom>#fromLine{flex-basis:100%}
 body:not(.locked) #sendBtn,body:not(.locked) #saveBtn{flex:0 1 auto;max-width:calc(50% - 4px);white-space:normal;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(13px,3.33vw,14px);line-height:1.3;padding:9px 10px}
-body.pv.opened h1{max-height:min(18vh,150px)}
-body.pv.opened #sendBtn{max-width:none;background:transparent;color:var(--acc);font-weight:400;font-size:15px;letter-spacing:.06em;padding:12px 32px;box-shadow:none;margin-top:6px}
-body.pv.opened #sendBtn:hover{background:color-mix(in srgb,var(--acc) 12%,transparent);filter:none}
-body.pv.opened #saveBtn{max-width:none;border:0;background:none;color:var(--dim);letter-spacing:.04em;padding:10px 12px;margin-top:-6px}
-body.pv.opened #saveBtn:hover{color:var(--ink)}
+/* preview, after opening: the one-line trace of the letter is left out */
+body.pv.opened #title{display:none}
 body.pv .hint{margin-top:36px}
 .letter .acts .cta{padding:11px 16px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;background:linear-gradient(to top,rgba(2,5,4,.88) 30%,rgba(2,5,4,.12));z-index:5;overflow:auto}
@@ -232,6 +226,8 @@ body.kbd #sheet{background:none}
 /* the page's own title and buttons sit under the sheet; iOS shows that strip through its translucent keyboard bar */
 body.composing .bottom,body.composing .hint{visibility:hidden}
 .letter .acts .sp{flex:1}
+/* the sheet's main button sits last: preview at first, sending once the preview has been seen */
+.letter .acts .cta.solid{order:1}
 #f-link{width:100%;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:8px;color:var(--ink);font:400 16px/1.3 var(--mono);padding:9px 10px;outline:none;margin-top:8px}
 #linkBox{display:flex;flex-direction:column;gap:8px}
 #f-note{color:var(--acc)}
@@ -256,7 +252,6 @@ body.flat #cue{display:none!important}
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
   <button id="sendBtn" class="cta solid" type="button">트리 편지 쓰기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
-  <i id="pvBr" aria-hidden="true"></i>
   <button id="saveBtn" class="lnk" type="button" hidden>이미지로 저장하기</button>
 </div>
 <button id="pv" type="button" hidden><span id="pvTxt">받는 사람 화면 미리보기 중 </span><b id="pvBack">돌아가기 ↩</b></button>

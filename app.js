@@ -834,7 +834,7 @@ function start(){
   function reveal(){
     if(!previewing) track('star_open',{role:'recipient'},true);
     locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
-    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?(navigator.share?'share':'copy'):'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
+    renderTitle(); tipAt=0; starTapped=true; sendMode='reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
     v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
   }
   function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); if(card){ document.body.classList.add('opened'); titleEl.setAttribute('role','button'); titleEl.setAttribute('aria-label',T('reopen')); titleEl.tabIndex=0; } }
@@ -866,7 +866,7 @@ function start(){
   window.addEventListener('orientationchange',function(){ baseVH=0; setTimeout(kbdState,400); });
   function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   function refreshLink(){ state.to=fTo.value.trim(); state.from=fFrom.value.trim(); if(!linkBox.hidden){ fLink.value=SHARE_BASE+'#'+cardName(); fNote.textContent=''; } }
-  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ (sendMode==='share'?shareCard:copyCard)(sendBtn,function(){ return T(sendMode); }); return; } openSheet(); });
+  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ exitPreview(); return; } openSheet(); });   /* in a preview the recipient's button only leads back to the sheet */
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
@@ -939,24 +939,26 @@ function start(){
     e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
     scrub(fTo,false,Card.NAMELEN); scrub(fFrom,false,Card.NAMELEN); scrub(fMsg,true,MAXLEN);
     if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
-    copyCard(makeBtn,function(){ return T('copy'); });
+    (navigator.share?shareCard:copyCard)(makeBtn,sendLabel);
   });
-  /* The card's link straight to the clipboard, no share sheet. Used by the sheet's button and, after a preview has been
-     opened, by the main button. If the browser refuses, the sheet shows the link to copy by hand. */
+  /* The card's link straight to the clipboard, for browsers without a share sheet. If the browser refuses, the sheet
+     shows the link to copy by hand. */
+  function sendLabel(){ return T(navigator.share?'share':'copy'); }
   function copyCard(btn,label){
     var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name; fLink.value=url;
     function done(){ track('link_share',{method:'copy',theme:state.theme,lang:L()}); btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }
     function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
   }
-  /* Where the system share sheet exists the main button opens it with the link alone: the link preview already carries
+  /* Where the system share sheet exists the sheet's send button opens it with the link alone: the link preview already carries
      the words, and the sender adds their own. Closing the sheet does nothing; any other failure falls back to copying. */
   function shareCard(btn,label){
     var name=cardName(); if(!name) return;
     try{ navigator.share({url:SHARE_BASE+'#'+name}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); btn.textContent=T('sent'); setTimeout(function(){ btn.textContent=label(); },2200); },function(e){ if(!e||e.name!=='AbortError') copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
   }
   /* preview exactly what the recipient will see */
-  document.getElementById('pvBtn').addEventListener('click',function(){
+  var pvBtn=document.getElementById('pvBtn');
+  pvBtn.addEventListener('click',function(){
     state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
     draft={to:fTo.value,from:fFrom.value,msg:fMsg.value}; previewing=true; closeSheet(); pvEl.hidden=false; document.body.classList.add('pv'); layoutCam(); if(mode!==0) goMode(0); applyCard(c);
   });
@@ -964,7 +966,7 @@ function start(){
   function exitPreview(){
     previewing=false; pvEl.hidden=true; document.body.classList.remove('pv'); layoutCam(); endCard(); if(mode!==0||pending!==null) goMode(0);
     if(draft){ fTo.value=draft.to; fFrom.value=draft.from; fMsg.value=draft.msg; state.to=draft.to.trim(); state.from=draft.from.trim(); }
-    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
+    pvBtn.classList.remove('solid'); makeBtn.classList.add('solid'); setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
   }
   pvEl.addEventListener('click',exitPreview);
   /* rotating one-line tips */
@@ -994,7 +996,7 @@ function start(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
-    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('letterClose').textContent=T('close'); if(card&&!locked) titleEl.setAttribute('aria-label',T('reopen')); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T('copy');
+    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('letterClose').textContent=T('close'); if(card&&!locked) titleEl.setAttribute('aria-label',T('reopen')); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(''); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
   }
