@@ -131,14 +131,16 @@ body.opened #fromLine{opacity:1;transform:none}
 .cta{background:transparent;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc);font:400 12px/1 var(--mono);letter-spacing:.08em;
   padding:10px 18px;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
 .cta:hover,.cta.solid{background:var(--acc);color:#0a0f0c}
+.cta.solid{font-weight:700;padding:13px 26px;box-shadow:0 0 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+.cta.solid:hover{filter:brightness(1.08)}
 .cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.locked #more,body.locked #moreBtn,body.locked #sendBtn,body.locked #saveBtn{display:none}
 #more{display:flex;flex-direction:column;align-items:center;gap:10px}
 #moreBtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.12em;cursor:pointer;opacity:.75}
 #moreBtn[aria-expanded="true"]{opacity:1;color:var(--acc);border-color:var(--acc)}
 #snd{margin-left:0!important}
-.lnk{background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 40%,transparent);color:var(--ink);font:400 12px/1 var(--mono);letter-spacing:.08em;cursor:pointer;padding:10px 18px;border-radius:999px;transition:background .3s}
-.lnk:hover{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.lnk{background:transparent;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);color:var(--ink);font:400 12px/1 var(--mono);letter-spacing:.08em;cursor:pointer;padding:10px 18px;border-radius:999px;transition:background .3s}
+.lnk:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .lnk:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 #grown{display:none;font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
 h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s}
@@ -218,7 +220,7 @@ body.flat #cue{display:none!important}
   <div id="grown"></div>
   <div id="fromLine" class="tofrom"></div>
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
-  <button id="sendBtn" class="cta" type="button">트리 보내기 →</button>
+  <button id="sendBtn" class="cta solid" type="button">트리 보내기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
   <button id="saveBtn" class="lnk" type="button" hidden>이미지로 간직하기</button>
 </div>
