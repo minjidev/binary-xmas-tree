@@ -7,12 +7,12 @@ var STR={
       send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
       close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
-      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',other:'EN'},
+      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',toNeed:'적어 주세요',fromNeed:'적어 주세요',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
       close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
-      manual:'Press and hold the link to copy it, then paste it into a chat.',other:'한국어'}
+      manual:'Press and hold the link to copy it, then paste it into a chat.',toNeed:'Required',fromNeed:'Required',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
 /* The card codec and every check on what arrives in the link live in card.js. */
@@ -907,6 +907,11 @@ function start(){
     sheetMeta(); setMsgLive(fMsg.value); refreshLink();
     var cs=Array.from(fMsg.value), lc=cs[cs.length-1]; if(cs.length>lastLen&&lc&&/\S/.test(lc)&&actx&&musicOn) bell(charNote(lc).m,actx.currentTime+0.01,0.06,1.2); lastLen=cs.length; });
   fTo.addEventListener('input',refreshLink); fFrom.addEventListener('input',refreshLink);
+  /* both names need at least one visible character before a card can be previewed or sent */
+  function nameOk(el){ return /[^\s\u200b-\u200d\u2060\u00ad\u034f\u115f\u1160\u3164\ufe0f]/.test(Card.clean(el.value,false)); }
+  function needNames(){ var miss=null; [[fTo,'toNeed','toPh'],[fFrom,'fromNeed','fromPh']].forEach(function(a){ var ok=nameOk(a[0]); a[0].setAttribute('aria-invalid',ok?'false':'true'); a[0].placeholder=T(ok?a[2]:a[1]); if(!ok){ a[0].value=''; if(!miss) miss=a[0]; } });
+    if(miss){ try{ miss.focus(); }catch(e){} return true; } return false; }
+  [[fTo,'toPh'],[fFrom,'fromPh']].forEach(function(a){ a[0].addEventListener('input',function(){ if(a[0].getAttribute('aria-invalid')==='true'&&nameOk(a[0])){ a[0].setAttribute('aria-invalid','false'); a[0].placeholder=T(a[1]); } }); });
   fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fMsg.focus(); } });
   fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fFrom.blur(); } });
   var EXTERNAL=true, makeBtn=document.getElementById('makeLink'), saveBtn=document.getElementById('saveBtn');
@@ -958,7 +963,7 @@ function start(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ksEl.hidden) closeKs(); });
 
   document.getElementById('cardForm').addEventListener('submit',function(e){
-    e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
+    e.preventDefault(); if(needNames()) return; state.to=fTo.value.trim(); state.from=fFrom.value.trim();
     scrub(fTo,false,Card.NAMELEN); scrub(fFrom,false,Card.NAMELEN); scrub(fMsg,true,MAXLEN);
     if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
     (navigator.share?shareCard:copyCard)(makeBtn,sendLabel);
@@ -981,7 +986,7 @@ function start(){
   /* preview exactly what the recipient will see */
   var pvBtn=document.getElementById('pvBtn');
   pvBtn.addEventListener('click',function(){
-    state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
+    if(needNames()) return; state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
     draft={to:fTo.value,from:fFrom.value,msg:fMsg.value}; previewing=true; closeSheet(); pvEl.hidden=false; document.body.classList.add('pv'); layoutCam(); if(mode!==0) goMode(0); applyCard(c);
   });
   var draft=null;
@@ -1024,7 +1029,7 @@ function start(){
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.setAttribute('aria-label',T('save')); saveBtn.title=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
-    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
+    fTo.placeholder=T(fTo.getAttribute('aria-invalid')==='true'?'toNeed':'toPh'); fFrom.placeholder=T(fFrom.getAttribute('aria-invalid')==='true'?'fromNeed':'fromPh');
     document.getElementById('sheetClose').textContent=T('close'); lvLabel(); lvTip.textContent=T('lvOpen'); setBtn.setAttribute('aria-label',T('settings')); setBtn.title=T('settings'); document.getElementById('langRow').textContent=T('langRow'); document.getElementById('musicRow').textContent=T('musicRow'); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(''); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
