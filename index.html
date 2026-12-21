@@ -63,25 +63,53 @@ html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);col
 <div id="vig"></div>
 
 <style>
-.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+.top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
   padding:max(18px,calc(env(safe-area-inset-top) + 10px)) max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left));font-size:11px;letter-spacing:.14em;color:var(--dim);pointer-events:none;text-transform:uppercase}
 .top b{color:var(--ink);font-weight:400}
 .tr{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:none;max-width:48vw}
 .top>div:first-child{min-width:0}
 @media (max-width:480px){ #cdb{display:none} }
 .trb{display:flex;gap:8px;pointer-events:auto}
-.top #snd{pointer-events:auto;text-transform:none}
-#lang{height:30px;padding:0 11px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.08em;cursor:pointer;opacity:.75;text-transform:none}
-#lang:hover{opacity:1}
-body.lite #lang{display:none}
+/* header icons: read the letter again / back to the tree, save as image, settings */
+.ic{width:36px;height:36px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);background:rgba(4,7,10,.5);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;transition:color .3s,border-color .3s}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed="true"],.ic[aria-expanded="true"]{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.ic:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#lvBtn .i-tree2,#lvBtn[aria-pressed="true"] .i-open{display:none}
+#lvBtn[aria-pressed="true"] .i-tree2{display:block}
+#lvBtn{display:none}
+body.opened:not(.lite) #lvBtn{display:grid}
+body.lite #setBtn{display:none}
+.anc{position:relative;display:inline-flex}
+#lvTip{position:absolute;left:0;top:46px;white-space:nowrap;pointer-events:none;font:400 12.5px/1 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;color:var(--acc);letter-spacing:.04em;text-transform:none;padding:8px 12px;border-radius:999px;background:rgba(4,7,10,.9);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+#lvTip::before{content:"";position:absolute;left:var(--cx,14px);top:-5px;width:8px;height:8px;transform:rotate(45deg);background:rgba(4,7,10,.9);border-left:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-top:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+#lvTip.show{opacity:1;visibility:visible;transition:opacity .8s}
+#setMenu{position:absolute;right:0;top:46px;min-width:180px;padding:8px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:rgba(10,14,16,.94);box-shadow:0 18px 50px #000;text-transform:none;letter-spacing:normal}
+#setMenu .r{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:6px 6px 6px 10px;font:400 14px/1 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;color:var(--ink)}
+#setMenu .r+.r{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+#lang,#snd{min-width:72px;height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);background:transparent;color:var(--ink);font:400 11px/1 var(--mono);letter-spacing:.08em;cursor:pointer;transition:border-color .3s,color .3s}
+#snd[aria-pressed="true"]{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+#lang:focus-visible,#snd:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:360px){ .ic{width:32px;height:32px} .trb{gap:6px} #lvTip,#setMenu{top:42px} }
 body.locked #decode{display:none}
 @media (max-width:520px){ body.hinting #decode{visibility:hidden} }
 #decode{text-align:right;letter-spacing:.06em;text-transform:none;font-variant-numeric:tabular-nums;max-width:44vw;line-height:1.5}
 #decode .ch{color:var(--acc);font-weight:700;font-size:13px}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3.5 10.5L12 4.5l8.5 6v8.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.8 10.8L12 16l8.2-5.2"/><path d="M7 12.6V7.5h10v5.1"/></symbol>
+  <symbol id="i-tree2" viewBox="0 0 24 24"><path d="M12 3.5L6.5 12h3L5 19h14l-4.5-7h3z"/><path d="M12 19v2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+</svg>
 <div class="top">
   <div style="line-height:1.9"><b>bin/tree</b> · 2026<br><span style="white-space:nowrap;letter-spacing:.08em"><span id="cd"></span><span id="cdb"></span></span></div>
-  <div class="tr"><div class="trb"><button id="lang" type="button" aria-label="언어 / Language">EN</button><button id="snd" type="button" aria-pressed="false" aria-label="크리스마스 음악 켜기/끄기">♪ OFF</button></div><div id="decode" aria-live="off"></div></div>
+  <div class="tr"><div class="trb">
+    <span class="anc"><button id="lvBtn" class="ic" type="button" aria-pressed="false" aria-label="편지 다시 보기" title="편지 다시 보기"><svg class="i-open" aria-hidden="true"><use href="#i-open"/></svg><svg class="i-tree2" aria-hidden="true"><use href="#i-tree2"/></svg></button><span id="lvTip" aria-hidden="true">편지 다시 보기</span></span>
+    <button id="saveBtn" class="ic" type="button" hidden aria-label="이미지로 저장하기" title="이미지로 저장하기"><svg aria-hidden="true"><use href="#i-save"/></svg></button>
+    <span class="anc"><button id="setBtn" class="ic" type="button" aria-expanded="false" aria-controls="setMenu" aria-label="설정" title="설정"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <div id="setMenu" hidden><div class="r"><span id="langRow">언어</span><button id="lang" type="button" aria-label="언어 / Language">EN</button></div><div class="r"><span id="musicRow">음악</span><button id="snd" type="button" aria-pressed="false" aria-label="크리스마스 음악 켜기/끄기">♪ OFF</button></div></div></span>
+  </div><div id="decode" aria-live="off"></div></div>
 </div>
 
 <style>
@@ -102,10 +130,6 @@ h1{margin:0;font:400 clamp(26px,7vw,40px)/1.25 "Diphylleia",Georgia,serif;letter
 .sw[aria-pressed="true"]{opacity:1;transform:scale(1.2);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 0 0 3px var(--bg),0 0 0 4px var(--ink)}
 .sw:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 #stage:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
-#snd{height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.12em;cursor:pointer;opacity:.75;transition:opacity .3s,border-color .3s,color .3s;margin-left:6px}
-#snd:hover{opacity:1}
-#snd[aria-pressed="true"]{opacity:1;color:var(--acc);border-color:var(--acc)}
-#snd:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(18px,env(safe-area-inset-top) + 10px) + 46px);z-index:2;width:max-content;max-width:92vw;text-wrap:balance;font-size:12.5px;letter-spacing:.04em;color:var(--acc);text-align:center;line-height:1.45;pointer-events:none;transition:opacity .45s;text-shadow:0 0 10px #000,0 0 4px #000}
 .hint:empty{display:none}
 .hint.swap{opacity:0}
@@ -128,13 +152,11 @@ h1{margin:0;font:400 clamp(26px,7vw,40px)/1.25 "Diphylleia",Georgia,serif;letter
 @media (max-height:640px){ .bottom{gap:7px} h1{font-size:26px} #stat{display:none} }
 @media (max-height:480px){ h1,#decode{display:none} .bottom{gap:6px} }
 @media (max-height:560px){ .letter .fine,#f-bits{display:none} .letter{padding-top:14px} }
-.tofrom{font:400 13px/1.2 var(--mono);letter-spacing:.2em;color:var(--acc);text-align:center;min-height:0;pointer-events:none;padding:5px 14px;border-radius:999px;
+.tofrom{font:400 17px/1.3 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.06em;color:var(--acc);text-align:center;min-height:0;pointer-events:none;padding:5px 14px;border-radius:999px;
   background:radial-gradient(closest-side,rgba(4,7,10,.92),rgba(4,7,10,.75) 70%,rgba(4,7,10,0));text-shadow:0 0 6px #04070a,0 0 2px #04070a}
 .tofrom:empty{display:none}
-#fromLine{opacity:0;transform:translateY(6px);transition:opacity 1.2s .6s,transform 1.2s .6s}
+#fromLine{font-size:15px;color:color-mix(in srgb,var(--acc) 72%,transparent);opacity:0;transform:translateY(6px);transition:opacity 1.2s .6s,transform 1.2s .6s}
 body.opened #fromLine{opacity:1;transform:none}
-body.reading.opened #fromLine{position:fixed;left:14px;right:auto;top:calc(env(safe-area-inset-top) + 66px);text-align:left}
-body.reading.opened #toLine{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 78px)}
 .cta{background:transparent;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc);font:400 12px/1 var(--mono);letter-spacing:.08em;
   padding:10px 18px;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
 .cta:hover,.cta.solid{background:var(--acc);color:#0a0f0c}
@@ -145,24 +167,39 @@ body.locked #more,body.locked #moreBtn,body.locked #sendBtn,body.locked #saveBtn
 #more{display:flex;flex-direction:column;align-items:center;gap:10px}
 #moreBtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.12em;cursor:pointer;opacity:.75}
 #moreBtn[aria-expanded="true"]{opacity:1;color:var(--acc);border-color:var(--acc)}
-#snd{margin-left:0!important}
 .lnk{background:transparent;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);color:var(--ink);font:400 12px/1 var(--mono);letter-spacing:.08em;cursor:pointer;padding:10px 18px;border-radius:999px;transition:background .3s}
 .lnk:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .lnk:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-#sendBtn,#saveBtn,#openBtn{font-family:"Diphylleia",serif;font-weight:400;font-size:clamp(13px,3.33vw,14px);letter-spacing:.02em}
+#sendBtn,#openBtn{font-family:"Diphylleia",serif;font-weight:400;font-size:16.5px;letter-spacing:.02em;-webkit-text-stroke:.35px currentColor}   /* Diphylleia has one weight: a hairline stroke, not synthetic bold */
 #grown{display:none;font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
-h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s,transform 3.2s cubic-bezier(.2,.7,.2,1)}
-body.settling #title{transition:none;transform:translateY(var(--letter-lift));opacity:1}
-body.opened:not(.lite) #title{display:block;width:min(88vw,440px);max-height:none;overflow:hidden;white-space:nowrap;text-wrap:nowrap;text-overflow:ellipsis;cursor:pointer;font-size:clamp(17px,4.9vw,19px);line-height:1.5;text-shadow:none}
-#letterDialog{width:min(88vw,600px);max-height:76dvh;padding:26px 22px 20px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);border-radius:18px;background:#0b100f;color:var(--ink);box-shadow:0 24px 80px #000;overflow:auto}
-#letterDialog::backdrop{background:rgba(2,5,4,.78);backdrop-filter:blur(3px)}
-#letterText{white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font:400 clamp(20px,5.2vw,30px)/1.55 "Diphylleia",serif}
-#letterClose{display:block;margin:22px auto 0}
+h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s}
+body.opened:not(.lite) #title{display:none}
+/* after opening: From and To sit under the header (From first), the bottom keeps the one button.
+   The letter is read in place over the dimmed tree (#lvBtn in the header) */
+body.opened:not(.lite) .bottom>.tofrom{--nt:calc(max(18px,env(safe-area-inset-top) + 10px) + 54px);position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  top:var(--nt);font-size:17px;color:var(--acc);opacity:1;transform:none;transition:transform .6s ease;animation:nmIn 1.2s ease both}
+body.opened:not(.lite) .bottom>#toLine{top:calc(var(--nt) + 28px);font-size:15px;color:color-mix(in srgb,var(--acc) 72%,transparent)}
+body.opened:not(.lite):has(#fromLine:empty) .bottom>#toLine{top:var(--nt)}
+body.pv.opened:not(.lite) .bottom>.tofrom{--nt:calc(max(18px,env(safe-area-inset-top) + 10px) + 90px)}
+body.opened:not(.lite) .bottom>#fromLine{transform:none;transition:transform .6s ease}
+body.opened.tipon:not(.lite) .bottom>#fromLine,body.opened.tipon:not(.lite) .bottom>#toLine{transform:translateY(26px)}   /* the first-time tip under the letter icon would cover From */
+@keyframes nmIn{from{opacity:0}}
+#letterView{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 96px);z-index:1;max-width:560px;margin:0 auto;padding:0 max(30px,7vw);display:flex;flex-direction:column;justify-content:center;gap:20px;overflow-y:auto;text-align:center;visibility:hidden;opacity:0;transition:opacity .9s,visibility 0s .9s;pointer-events:none}
+body.lv #letterView{visibility:visible;opacity:1;transition:opacity .9s;pointer-events:auto}
+#lvText{white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;font:400 clamp(19px,5vw,24px)/1.75 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.03em;color:#f3ebdd;text-shadow:0 0 18px rgba(4,7,10,.9)}
+#lvTo,#lvFrom{font:400 17px/1.3 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.06em;color:var(--acc)}
+#lvFrom{font-size:15px;color:color-mix(in srgb,var(--acc) 72%,transparent)}
+#lvTo:empty,#lvFrom:empty{display:none}
+#stage{transition:opacity .9s}
+#fly{transition:opacity .9s}
+body.lv #stage{opacity:.1}
+body.lv #fly{opacity:0}   /* the flying bits are DOM, above the canvas: they would poke through the letter */
+body.lv .bottom>.tofrom{visibility:hidden}
 /* one size whatever the length: a long message scrolls inside the title instead of shrinking */
 h1{max-height:min(26vh,220px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 h1.scroll{pointer-events:auto;touch-action:pan-y}
 h1.kr{font-family:"Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.05em;line-height:1.55;font-size:clamp(21px,5.8vw,28px)}
-h1.masked{font-style:normal;letter-spacing:.14em;opacity:.5;font-size:20px;line-height:1.3}
+h1:empty{display:none}
 body.reading h1{opacity:0}
 h1 .c{pointer-events:auto;cursor:pointer;transition:color .3s,text-shadow .3s;animation:glint 6.6s ease-in-out var(--d,0s) infinite}
 @keyframes glint{0%,78%,100%{color:inherit;text-shadow:none}89%{color:#fffdf6;text-shadow:0 0 14px var(--acc),0 0 30px color-mix(in srgb,var(--acc) 55%,transparent)}}
@@ -176,7 +213,7 @@ h1 .c.on{color:var(--acc);text-shadow:0 0 16px var(--acc)}
   font:400 38px/1 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Batang",serif;text-shadow:0 0 18px var(--acc),0 0 5px color-mix(in srgb,var(--acc) 70%,transparent)}
 #grown{opacity:0;transition:opacity .9s}
 #grown.show{opacity:1}
-h1.kr,h1.masked{word-break:keep-all;overflow-wrap:break-word}
+h1.kr{word-break:keep-all;overflow-wrap:break-word}
 body:not(.dev) #decode{display:none}
 .top b{pointer-events:auto;cursor:default}
 #openBtn{display:none}
@@ -188,9 +225,7 @@ body.revealing #sendBtn,body.revealing #saveBtn,body.revealing #fromLine{visibil
 body.pv .top{top:36px}
 body.opened .bottom,body:not(.locked):not(.opened):not(.revealing) .bottom{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:8px;row-gap:8px}
 body:not(.locked) .bottom>#toLine,body:not(.locked) .bottom>#title,body:not(.locked) .bottom>#fromLine{flex-basis:100%}
-body:not(.locked) #sendBtn,body:not(.locked) #saveBtn{flex:0 1 auto;max-width:calc(50% - 4px);white-space:normal;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(13px,3.33vw,14px);line-height:1.3;padding:9px 10px}
-/* preview, after opening: the one-line trace of the letter is left out */
-body.pv.opened #title{display:none}
+body:not(.locked) #sendBtn{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.3;padding:12px 28px}
 body.pv .hint{margin-top:36px}
 .letter .acts .cta{padding:11px 16px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;background:linear-gradient(to top,rgba(2,5,4,.88) 30%,rgba(2,5,4,.12));z-index:5;overflow:auto}
@@ -226,6 +261,7 @@ body.kbd #sheet{background:none}
 /* the page's own title and buttons sit under the sheet; iOS shows that strip through its translucent keyboard bar */
 body.composing .bottom,body.composing .hint{visibility:hidden}
 .letter .acts .sp{flex:1}
+@media (max-width:360px){ .letter .acts{gap:4px} .letter .acts .cta,.letter .x{white-space:nowrap;letter-spacing:0} .letter .acts .cta{padding:11px 12px;font-size:11.5px} }   /* 320px: the sheet's buttons stay on one row, unbroken */
 /* the sheet's main button sits last: preview at first, sending once the preview has been seen */
 .letter .acts .cta.solid{order:1}
 #f-link{width:100%;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:8px;color:var(--ink);font:400 16px/1.3 var(--mono);padding:9px 10px;outline:none;margin-top:8px}
@@ -252,13 +288,12 @@ body.flat #cue{display:none!important}
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
   <button id="sendBtn" class="cta solid" type="button">트리 편지 쓰기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
-  <button id="saveBtn" class="lnk" type="button" hidden>이미지로 저장하기</button>
 </div>
+<div id="letterView" aria-live="polite"><div id="lvTo"></div><div id="lvText"></div><div id="lvFrom"></div></div>
 <button id="pv" type="button" hidden><span id="pvTxt">받는 사람 화면 미리보기 중 </span><b id="pvBack">돌아가기 ↩</b></button>
 <button id="bad" type="button" hidden role="alert"></button>
 <div id="fly" aria-hidden="true"></div>
 <div id="lift" aria-hidden="true"></div>
-<dialog id="letterDialog"><div id="letterText"></div><button id="letterClose" class="lnk" type="button">닫기</button></dialog>
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
 <div id="ks" hidden role="dialog" aria-modal="true"><img id="ksImg" alt=""><p id="ksTip"></p><button id="ksClose" class="lnk" type="button">닫기</button></div>

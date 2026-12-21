@@ -4,14 +4,14 @@ var DEFAULT_MSG='Merry Christmas';
 var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
   ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
-      send:'트리 편지 쓰기 →',reply:'나도 편지 쓰기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
+      send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      close:'닫기',reopen:'편지 전체 보기',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
+      close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      close:'Close',reopen:'Read the full letter',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
+      close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
@@ -80,7 +80,7 @@ function liteMode(){
   function open(){ if(!card||document.body.classList.contains('opened')) return; document.body.classList.remove('locked'); document.body.classList.add('opened');
     titleEl.textContent=card.msg.replace(/\s*\n\s*/g,' '); titleEl.className=(/^[\x20-\x7e]+$/.test(titleEl.textContent)?'':'kr '); fitTitleScroll(); hint.textContent=''; track('star_open',{role:'recipient'},true); }
   if(card){ document.body.classList.add('locked'); toLine.textContent=card.to?'To. '+card.to:LS.forYou; fromLine.textContent=card.from?'From. '+card.from:''; openBtn.textContent=LS.open;
-    titleEl.textContent=Array.from(card.msg.replace(/\s+/g,' ')).map(function(ch){return ch===' '?' ':'•';}).slice(0,40).join(''); titleEl.className='masked';
+    titleEl.textContent=''; titleEl.className='';
     hint.textContent=''; openBtn.addEventListener('click',open); cv.addEventListener('click',open); }
   else hint.textContent=got.status==='bad'?LS.bad:'';
   if(card) track('card_view',{role:'recipient'},true);
@@ -426,7 +426,7 @@ function start(){
   function textRaster(){
     var portrait=W<Hh*0.8, key=state.msg+'\u0000'+portrait+'\u0000'+fontGen;
     if(raster&&key===rasterKey) return raster;
-    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?10:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
+    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?16:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
     var cw=portrait?1200:1440,chh=portrait?1500:840;
     if(!rasterCanvas){ rasterCanvas=document.createElement('canvas'); try{ rasterCtx=rasterCanvas.getContext('2d',{willReadFrequently:true}); }catch(e){} if(!rasterCtx) rasterCtx=rasterCanvas.getContext('2d'); }
     if(rasterCanvas.width!==cw||rasterCanvas.height!==chh){ rasterCanvas.width=cw; rasterCanvas.height=chh; } else rasterCtx.clearRect(0,0,cw,chh);
@@ -444,7 +444,7 @@ function start(){
     paintAll(c,1);
     var d=c.getImageData(0,0,cw,chh).data, pts=[];
     for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
-    raster={cw:cw,chh:chh,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
+    raster={cw:cw,chh:chh,fs:fs,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
   }
   function paintSharp(R){ if(sharpKey===R.key) return;
     if(sharpCanvas.width!==Math.round(R.cw*TS)||sharpCanvas.height!==Math.round(R.chh*TS)){ sharpCanvas.width=Math.round(R.cw*TS); sharpCanvas.height=Math.round(R.chh*TS); }
@@ -461,11 +461,14 @@ function start(){
     if(!n) return false;
     if(W<Hh&&!flat) layoutCam(true);      /* the pixel placement below needs the camera's aim for the block as it is now; it is then held (see layoutCam) */
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
-    if(W>=Hh||flat){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; cy=-0.18; }
+    /* The letter is set at a reading size, not blown up to fill the screen: a short message used to come out several
+       times larger than a long one. capPx is the tallest the type may be on screen, in CSS px; long messages still shrink to fit. */
+    var capPx=Math.max(24,Math.min(W*0.075,40)), capTW=capPx*cw/R.fs*(2*dist*Math.tan(camera.fov*Math.PI/360))/Hh;
+    if(W>=Hh||flat){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; TW=Math.min(TW,capTW); cy=-0.18; }
     /* Fit the painted letters, not the transparent canvas around them, into the space above the bottom card. */
     textBox=null;
     if(W<Hh&&!flat){ var minX=cw,maxX=0; for(var px=0;px<pts.length;px+=2){ minX=Math.min(minX,pts[px]); maxX=Math.max(maxX,pts[px]); }
-      TW=Math.min(vis*0.68*cw/Math.max(1,maxX-minX),vis*2);
+      TW=Math.min(vis*0.68*cw/Math.max(1,maxX-minX),vis*2,capTW);
       var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc,
         topE=Math.min(Hh*0.12,56)+(previewing?36:0)+16, botE=bottomEl.getBoundingClientRect().top-36,
         up=(chh/2-pts[1])/cw, dn=(pts[n*2-1]-chh/2)/cw, fit=Math.max(60,botE-topE)/((up+dn)*TW*Hh/(2*dist*tnT));
@@ -513,7 +516,7 @@ function start(){
   var glowMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),glowMat); glowMesh.visible=false; glowMesh.renderOrder=-1; group.add(glowMesh);
   var layoutKind=0, pv=new THREE.Vector3();
   function showCode(){}
-  var titleEl=document.getElementById('title'), grownEl=document.getElementById('grown'), readingOn=false, letterDialog=document.getElementById('letterDialog');
+  var titleEl=document.getElementById('title'), grownEl=document.getElementById('grown'), readingOn=false;
   function countsText(p){ p=p===undefined?1:p; var n=Math.round(chars.length*p), b=Math.round(msgBits.length*p); return L()==='ko'?(n+'글자 · '+b+'비트'):(n+(n===1?' letter · ':' letters · ')+b+' bits'); }
   var titleSpans=[], titleOn=null, unmasking=false;
   function titleHi(ix){ if(titleOn) titleOn.classList.remove('on'); titleOn=(ix>=0&&titleSpans[ix])||null; if(titleOn) titleOn.classList.add('on'); }
@@ -521,22 +524,19 @@ function start(){
     var plain=chars.join(''), n=chars.length, latin=/^[\x20-\x7e]+$/.test(plain);
     if(typeof clearFlights==='function') clearFlights();
     titleEl.textContent=''; titleSpans=[]; titleOn=null;
-    var hide=locked||unmasking;
-    if(hide) titleEl.textContent=chars.map(function(ch){return /\S/.test(ch)?'•':' ';}).slice(0,40).join('');
+    var hide=locked||unmasking;      /* before the card opens the title stays empty (hidden by h1:empty) */
     var brAt={}, rawLs=(state.msg||'').split('\n').map(function(l){return Array.from(clip(l,200).replace(/\s+/g,' ').trim()).length;}).filter(function(v){return v>0;}), acc2=-1;
     for(var bl=0;bl<rawLs.length-1;bl++){ acc2+=rawLs[bl]+1; brAt[acc2]=1; }
     if(!hide) chars.forEach(function(ch,ix){ if(!/\S/.test(ch)){ titleEl.appendChild(brAt[ix]&&!card?document.createElement('br'):document.createTextNode(' ')); titleSpans.push(null); return; }
       var sp=document.createElement('span'); sp.className='c'; sp.textContent=ch; sp.setAttribute('data-i',ix); sp.style.setProperty('--d',((ix*0.11)%6).toFixed(2)+'s'); titleEl.appendChild(sp); titleSpans.push(sp); });
-    titleEl.className=(hide?'masked ':'')+(latin||hide?'':'kr '); fitTitleScroll();
+    titleEl.className=latin||hide?'':'kr '; fitTitleScroll();
     grownEl.textContent=countsText();
   }
   /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
   function fitTitleScroll(){ titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+2); titleEl.scrollTop=0; }
   window.addEventListener('resize',function(){ fitTitleScroll(); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTitleScroll);
   function titleAt(e){ var t=document.elementFromPoint(e.clientX,e.clientY); if(!t||!t.getAttribute||t.parentNode!==titleEl) return -1; var ix=t.getAttribute('data-i'); return ix===null?-1:+ix; }
-  titleEl.addEventListener('click',function(e){ if(locked||mode!==0) return; if(card&&document.body.classList.contains('opened')){ document.getElementById('letterText').textContent=state.msg; letterDialog.showModal(); return; } firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
-  titleEl.addEventListener('keydown',function(e){ if(card&&document.body.classList.contains('opened')&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); titleEl.click(); } });
-  document.getElementById('letterClose').addEventListener('click',function(){ letterDialog.close(); });
+  titleEl.addEventListener('click',function(e){ if(locked||mode!==0||card) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
   /* tap a bulb: its letter, and its bits light up along the garland */
   var focusIdx=-1, focusStart=0, focusUntil=0, flights=[], liftIdx=-1, liftGi=-1, liftUntil=0;
   var flyEl=document.getElementById('fly'), liftEl=document.getElementById('lift');
@@ -556,11 +556,11 @@ function start(){
      Each letter is its own flight, so tapping another one never strands the first. */
   var letterTapped=false, soloAt=0;
   /* until someone taps a letter, one sets off on its own every so often: the invitation is the thing itself */
-  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced) { soloAt=Math.max(soloAt,time+2.5); return; }
+  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced||!titleEl.getClientRects().length) { soloAt=Math.max(soloAt,time+2.5); return; }
     if(time<soloAt) return; soloAt=time+7.5; var live=[]; for(var a=0;a<titleSpans.length;a++) if(titleSpans[a]) live.push(a); if(!live.length) return;
     var ix=live[Math.floor(Math.random()*live.length)]; startFly(ix); if(actx&&musicOn) bell(charNote(chars[ix]).m,actx.currentTime+0.01,0.035,1.4); }
   function startFly(ix){
-    var sp=titleSpans[ix]; if(!sp) return;
+    var sp=titleSpans[ix]; if(!sp||!sp.getClientRects().length) return;      /* a hidden title (opened card) has no box: bits would fly in from the corner */
     for(var a=0;a<flights.length;a++) if(flights[a].ix===ix) return;          /* already out: let it finish */
     var r=sp.getBoundingClientRect(), cb=charBits[ix], n=Math.min(cb[1],32), parts=[];
     for(var q=0;q<n;q++){ var el=document.createElement('b'); el.textContent=msgBits[cb[0]+Math.floor(q*cb[1]/n)]; flyEl.appendChild(el);
@@ -606,12 +606,6 @@ function start(){
     revOn=false; uni.uRevOn.value=0; finishReveal();
     pending=m; morphT=0; reassembleAt=0; mode=0; if(m===0){ building=true; buildDur=3.4; titleHi(-1); }
   }
-  function settleLetter(){
-    if(!card||!textBox) return;
-    var box=titleEl.getBoundingClientRect(); titleEl.style.setProperty('--letter-lift',Math.round((textBox.top+textBox.bottom-box.top-box.bottom)/2)+'px');
-    document.body.classList.add('settling'); titleEl.getBoundingClientRect();
-    requestAnimationFrame(function(){ document.body.classList.remove('settling'); });
-  }
   for(i=0;i<mdBtns.length;i++) mdBtns[i].addEventListener('click',function(){ firstGesture(); goMode(+this.getAttribute('data-m')); });
 
   /* ---------- music box (Web Audio, public-domain carols) ---------- */
@@ -642,7 +636,12 @@ function start(){
     mkSong(168,4,
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 '+
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
-      'C C C C F C D G C C C C F C G C')
+      'C C C C F C D G C C C C F C G C'),
+    mkSong(112,3,   /* The First Noel (저 들 밖에 한밤중에): verse twice, then the Nowell refrain */
+      'R:2 E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 E4:.5 D4:.5 '+
+      'C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 E4:.5 D4:.5 '+
+      'C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3',
+      'C C C F C F G C,C,G C C C F C F G C,C,G C C E F C F G C,C,G C')
   ];
   songs[2].ev.forEach(function(e){ if(e.k===0) e.m+=12; });
   var si=0, ei=0, nextT=0;
@@ -716,12 +715,20 @@ function start(){
     if(mode===1&&(textBox||W<Hh)&&(W!==ow||Hh!==oh)) buildText();      /* the text was placed in pixels: place it again for the new screen */
   }
   var toLineEl=document.getElementById('toLine');
-  var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, bottomEl=document.querySelector('.bottom');
+  var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, camHold=false, bottomEl=document.querySelector('.bottom');
+  var headEl=document.querySelector('.top>div');      /* the brand and countdown: the star must stay below them */
+  var fromLineEl=document.getElementById('fromLine');
+  /* opened card: From and To sit under the header (fixed, see index.html). Their resting place, without the tip's nudge (offsetTop ignores transforms) */
+  function namesBottom(){ if(getComputedStyle(toLineEl).position!=='fixed') return 0; var b=0; [toLineEl,fromLineEl].forEach(function(el){ if(el.textContent) b=Math.max(b,el.offsetTop+el.offsetHeight); }); return b?b+14:0; }
+  var BASE_Y=Y0-0.6;      /* where the ground ring's front edge lands on screen, in tree units (measured) */
   function layoutCam(force){
+    if(camHold&&camInit) return;      /* opening a card: the tree turns into the letter at the framing it already has, no zoom. ponytail: a resize while the letter is up waits for the tree to return */
     if(!force&&mode===1&&textBox) return;      /* a phone showing the message: the text was placed for this aim, so keep it until the tree returns or the screen changes */
-    var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.max(Math.min(Hh*0.22,92),hintEl?hintEl.getBoundingClientRect().bottom+44:92):Math.min(Hh*0.12,56))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
-    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max((card&&!locked?4.45:4.6)*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
+    var bp=bottomEl.getBoundingClientRect(), headB=Math.max(headEl?headEl.getBoundingClientRect().bottom+14:0,namesBottom()), topPx=Math.max(headB,(hintOn?Math.max(Math.min(Hh*0.22,92),hintEl?hintEl.getBoundingClientRect().bottom+44:92):Math.min(Hh*0.12,56))+(previewing?36:0)), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
+    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max((card&&!locked?4.75:4.6)*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
     baseDistT=d; lookYT=0.02+((topPx+freeH/2)-Hh/2)*(2*d*tn)/Hh;
+    /* portrait: the tree sits low, its base just above the bottom block; spare room goes above the star, not under the base */
+    if(W<Hh){ var yb=bp.top-14; d=Math.max(d,(STAR_Y+0.45-BASE_Y)*Hh/(Math.max(120,yb-topPx)*2*tn)); baseDistT=d; lookYT=BASE_Y+(yb-Hh/2)*(2*d*tn)/Hh; }
     if(!camInit){ camInit=true; baseDist=baseDistT; lookY=lookYT; }
   }
   /* The drawing buffer follows the window on the very next frame, so the tree is redrawn at the new size while the
@@ -825,7 +832,7 @@ function start(){
   function readHash(){ var r=Card.readCard(hashNow()); if(r.status==='ok'){ badEl.hidden=true; applyCard(r.card); track('card_view',{role:'recipient'},true); } else if(r.status==='bad') showBad(); }
   function applyCard(c){
     card=c; locked=true; state.msg=c.msg; input.value=''; setMessage(c.msg); setTheme(c.theme,true);
-    if(letterDialog.open) letterDialog.close(); titleEl.removeAttribute('role'); titleEl.removeAttribute('aria-label'); titleEl.removeAttribute('tabindex');
+    setView(0);
     document.body.classList.add('locked'); document.body.classList.remove('opened'); renderTitle();
     toLine.textContent=c.to?'To. '+c.to:T('forYou'); fromLine.textContent=c.from?'From. '+c.from:'';
     setHint('');
@@ -833,12 +840,27 @@ function start(){
   }
   function reveal(){
     if(!previewing) track('star_open',{role:'recipient'},true);
-    locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
+    camHold=true; locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
     renderTitle(); tipAt=0; starTapped=true; sendMode='reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
-    v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
+    v3.copy(star.position); pulseAt(v3); goMode(1); if(mode!==1&&pending!==1) camHold=false; buzz([12,40,18]);
   }
-  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); if(card){ document.body.classList.add('opened'); titleEl.setAttribute('role','button'); titleEl.setAttribute('aria-label',T('reopen')); titleEl.tabIndex=0; } }
-  function endCard(){ if(letterDialog.open) letterDialog.close(); card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); titleEl.removeAttribute('role'); titleEl.removeAttribute('aria-label'); titleEl.removeAttribute('tabindex'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
+  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); if(card){ document.body.classList.add('opened'); showLvTip(); } }
+  /* the first card opened in this page load: a short tip under the letter icon, then it fades. Remembered in memory only */
+  var lvTipped=false, lvTip=document.getElementById('lvTip');
+  function showLvTip(){ if(lvTipped) return; lvTipped=true;
+    setTimeout(function(){ if(!document.body.classList.contains('opened')) return; lvTip.style.left=''; lvTip.style.removeProperty('--cx'); var t=lvTip.getBoundingClientRect(), over=Math.max(0,t.right-(W-8)); if(over){ lvTip.style.left=-over+'px'; lvTip.style.setProperty('--cx',(14+over)+'px'); t=lvTip.getBoundingClientRect(); } lvTip.classList.add('show'); var f=fromLineEl.textContent?fromLineEl:toLineEl, r=f.getBoundingClientRect(); if(t.left<r.right&&r.left<t.right&&t.bottom>r.top) document.body.classList.add('tipon'); },700);
+    setTimeout(function(){ lvTip.classList.remove('show'); document.body.classList.remove('tipon'); },4700); }
+  function endCard(){ setView(0); camHold=false; card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
+  /* after opening: tree or letter. The letter is read in place over the dimmed tree, never drawn a second time */
+  var lvBtn=document.getElementById('lvBtn'), letterView=document.getElementById('letterView');
+  function lvLabel(){ var on=document.body.classList.contains('lv'); lvBtn.setAttribute('aria-pressed',String(on)); lvBtn.setAttribute('aria-label',T(on?'lvTree':'lvOpen')); lvBtn.title=T(on?'lvTree':'lvOpen'); }
+  function setView(v){
+    if(v){ letterView.style.bottom=Math.round(Hh-bottomEl.getBoundingClientRect().top+8)+'px'; document.getElementById('lvTo').textContent=toLine.textContent; document.getElementById('lvFrom').textContent=fromLine.textContent; document.getElementById('lvText').textContent=state.msg; }
+    document.body.classList.toggle('lv',!!v);
+    lvLabel();
+  }
+  lvBtn.addEventListener('click',function(){ lvTip.classList.remove('show'); document.body.classList.remove('tipon'); setView(document.body.classList.contains('lv')?0:1); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&document.body.classList.contains('lv')) setView(0); });
   function setMsgLive(v){ input.value=v; state.msg=v; setMessage(v); if(mode===1){ buildText(); reassembleAt=uni.uTime.value+6.5; } }
   function cardData(){ return {to:fTo.value,from:fFrom.value,msg:Card.clean(fMsg.value,true).trim()?fMsg.value:DEFAULT_MSG,theme:state.theme}; }
   function cardName(){ return Card.encodeCard(cardData()); }
@@ -906,13 +928,13 @@ function start(){
     var to=card?card.to:state.to, from=card?card.from:state.from, text=(state.msg&&state.msg.trim())?state.msg.trim():DEFAULT_MSG;
     var mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=LETTER_FONT;
     c.textAlign='center'; c.textBaseline='alphabetic';
-    function spaced(t,y,px,color,ls){ c.font='400 '+px+'px '+mono+','+kr; c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
+    function spaced(t,y,px,color,ls,font){ c.font='400 '+px+'px '+(font||mono+','+kr); c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
     var y=1475+84;
     var ascii=/^[\x20-\x7e\n]+$/.test(text), nk=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,Math.max(ascii?16:11,Math.ceil(nk/(ascii?5:7))));
     var fs=lines.length>7?32:(lines.length>5?38:(lines.length>2?52:72)); y-=Math.max(0,lines.length-3)*fs*0.6;
-    var bg=c.createLinearGradient(0,y-200,0,y-60); bg.addColorStop(0,'rgba(4,7,10,0)'); bg.addColorStop(1,'rgba(4,7,10,.9)'); c.fillStyle=bg; c.fillRect(0,y-200,KW,KH-(y-200)); if(to){ spaced('To. '+to,y-84,34,acc,6); } c.font='400 '+(ascii?Math.round(fs*1.2):fs)+'px '+kr; c.fillStyle=ink; c.shadowColor=acc; c.shadowBlur=30;
+    var bg=c.createLinearGradient(0,y-200,0,y-60); bg.addColorStop(0,'rgba(4,7,10,0)'); bg.addColorStop(1,'rgba(4,7,10,.9)'); c.fillStyle=bg; c.fillRect(0,y-200,KW,KH-(y-200)); if(to){ spaced('To. '+to,y-84,40,acc,2,kr); } c.font='400 '+(ascii?Math.round(fs*1.2):fs)+'px '+kr; c.fillStyle=ink; c.shadowColor=acc; c.shadowBlur=30;
     lines.forEach(function(l){ if(!l){ y+=fs*0.55; return; } var mw=c.measureText(l).width; if(mw>KW-120){ c.save(); c.translate(KW/2,y); c.scale((KW-120)/mw,(KW-120)/mw); c.fillText(l,0,0); c.restore(); } else c.fillText(l,KW/2,y); y+=fs*(ascii?1.3:1.5); });
-    c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,34,acc,6); }
+    c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,36,acc,2,kr); }
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
     c.globalAlpha=0.5; var by=Math.min(1862,Math.max(1800,y+52)); spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
     if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
@@ -992,11 +1014,18 @@ function start(){
   /* ---------- language ---------- */
   var pvTxt=document.getElementById('pvTxt'), pvBack=document.getElementById('pvBack'), privEl=document.getElementById('f-priv');
   var langBtn=document.getElementById('lang');
+  /* settings: language and music live in a small panel under the gear */
+  var setBtn=document.getElementById('setBtn'), setMenu=document.getElementById('setMenu');
+  function setMenuOpen(on,refocus){ setMenu.hidden=!on; setBtn.setAttribute('aria-expanded',String(on)); if(!on&&refocus) setBtn.focus(); }
+  setBtn.addEventListener('click',function(){ setMenuOpen(setMenu.hidden); });
+  document.addEventListener('pointerdown',function(e){ if(!setMenu.hidden&&!setMenu.contains(e.target)&&!setBtn.contains(e.target)) setMenuOpen(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!setMenu.hidden) setMenuOpen(false,true); });
+  [langBtn,sndBtn].forEach(function(b){ b.addEventListener('click',function(){ setMenuOpen(false,true); }); });
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
-    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
+    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.setAttribute('aria-label',T('save')); saveBtn.title=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
-    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('letterClose').textContent=T('close'); if(card&&!locked) titleEl.setAttribute('aria-label',T('reopen')); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
+    document.getElementById('sheetClose').textContent=T('close'); lvLabel(); lvTip.textContent=T('lvOpen'); setBtn.setAttribute('aria-label',T('settings')); setBtn.title=T('settings'); document.getElementById('langRow').textContent=T('langRow'); document.getElementById('musicRow').textContent=T('musicRow'); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(''); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
   }
@@ -1041,7 +1070,7 @@ function start(){
     baseDist+=(baseDistT-baseDist)*Math.min(1,dt*5); lookY+=(lookYT-lookY)*Math.min(1,dt*5);
     if(window.__t!==undefined){ time=window.__t; dt=1/30; }
     uni.uTime.value=time;
-    if(reassembleAt&&time>reassembleAt){ reassembleAt=0; goMode(0); settleLetter(); }
+    if(reassembleAt&&time>reassembleAt){ reassembleAt=0; goMode(0); }
     if(pending!==null&&uni.uMorph.value<0.04){ var pm=pending; pending=null; enterMode(pm); }
     if(revOn){ revT+=dt*revScale; uni.uRevT.value=revT; uni.uMorph.value=Math.min(0.995,revT/REV_TOTAL);
       if(!firstBell&&revT>4.4){ firstBell=true; if(actx&&musicOn) bell(84,actx.currentTime+0.01,0.09,2.2); }
@@ -1050,7 +1079,7 @@ function start(){
       if(uni.uMorph.value<=0){ building=false; ignite(); } }
     else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*1.1);
     uni.uBuild.value=building?1:0;
-    starLit+=(((building||mode===1||pending===1)?0.25:1)-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15+0.85*starLit;
+    starLit+=(((mode===1||pending===1||revOn)?0:(building?0.25:1))-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15*Math.min(1,starLit*4)+0.85*starLit;      /* the letter: the star goes out (it sat on From/To), and comes back as the tree regrows */
     calmK+=(((mode===1||pending===1)?1:0)-calmK)*Math.min(1,dt*1.6); uni.uCalm.value=calmK;
     if(morphT>0.5&&!dragging){ var tg=Math.round(rotY/6.283185)*6.283185; rotY+=(tg-rotY)*Math.min(1,dt*1.5); velY=0; }
     else if(!dragging){ rotY+=velY+(reduced?0.02:0.16)*dt; velY*=0.94; }
@@ -1096,7 +1125,7 @@ function start(){
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);
     if(!building&&time>grownHide&&grownEl.classList.contains('show')) grownEl.classList.remove('show');
-    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); if(!readingOn&&textBox) layoutCam(); }
+    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); if(!readingOn){ if(camHold){ camHold=false; layoutCam(); } else if(textBox) layoutCam(); } }
     tickBackdrop(time);
     tickCountdown(); tickTips(time);
     if(!glLost) renderer.render(scene,camera);
