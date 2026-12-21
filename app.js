@@ -5,15 +5,15 @@ var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
   ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'글자를 눌러보세요',
       lockFrom:function(f){return '★ 별을 눌러 '+f+'님이 숨겨둔 메시지를 열어보세요';},lock:'★ 별을 눌러 숨겨진 메시지를 열어보세요',
-      send:'트리 보내기 →',reply:'나도 트리 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
+      send:'트리 편지 보내기 →',reply:'나도 트리 편지 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      close:'닫기',preview:'미리보기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
+      close:'닫기',preview:'미리보기',edit:'↩ 수정하기',fresh:'새로 쓰기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter',
       lockFrom:function(f){return '★ Tap the star to open '+f+'’s hidden message';},lock:'★ Tap the star to open the hidden message',
-      send:'Send a tree →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
+      send:'Send a tree letter →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      close:'Close',preview:'Preview',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
+      close:'Close',preview:'Preview',edit:'↩ Edit',fresh:'Write a new one',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
@@ -80,7 +80,7 @@ function liteMode(){
     paint(c,W,H,dpr,T,text); }
   draw(); setInterval(draw,450); window.addEventListener('resize',draw);
   function open(){ if(!card||document.body.classList.contains('opened')) return; document.body.classList.remove('locked'); document.body.classList.add('opened');
-    titleEl.textContent=card.msg.replace(/\s*\n\s*/g,' '); titleEl.className=(/^[\x20-\x7e]+$/.test(titleEl.textContent)?'':'kr ')+(Array.from(card.msg).length>40?'long':(Array.from(card.msg).length>16?'mid':'')); hint.textContent=''; track('star_open',{role:'recipient'},true); }
+    titleEl.textContent=card.msg.replace(/\s*\n\s*/g,' '); titleEl.className=(/^[\x20-\x7e]+$/.test(titleEl.textContent)?'':'kr '); fitTitleScroll(); hint.textContent=''; track('star_open',{role:'recipient'},true); }
   if(card){ document.body.classList.add('locked'); toLine.textContent=card.to?'To. '+card.to:LS.forYou; fromLine.textContent=card.from?'From. '+card.from:''; openBtn.textContent=LS.open;
     titleEl.textContent=Array.from(card.msg.replace(/\s+/g,' ')).map(function(ch){return ch===' '?' ':'•';}).slice(0,40).join(''); titleEl.className='masked';
     hint.textContent=card.from?LS.lockFrom(card.from):LS.lock; openBtn.addEventListener('click',open); cv.addEventListener('click',open); }
@@ -434,14 +434,14 @@ function start(){
   function textRaster(){
     var portrait=W<Hh*0.8, key=state.msg+'\u0000'+portrait+'\u0000'+fontGen;
     if(raster&&key===rasterKey) return raster;
-    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(10,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
+    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?10:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
     var cw=portrait?1200:1440,chh=portrait?1500:840;
     if(!rasterCanvas){ rasterCanvas=document.createElement('canvas'); try{ rasterCtx=rasterCanvas.getContext('2d',{willReadFrequently:true}); }catch(e){} if(!rasterCtx) rasterCtx=rasterCanvas.getContext('2d'); }
     if(rasterCanvas.width!==cw||rasterCanvas.height!==chh){ rasterCanvas.width=cw; rasterCanvas.height=chh; } else rasterCtx.clearRect(0,0,cw,chh);
     var c=rasterCtx;
     var raw=(state.msg&&state.msg.trim())?state.msg:DEFAULT_MSG, latin=/^[\x20-\x7e\n]+$/.test(raw);
     /* Latin in the title's italic serif; Hangul in an upright myeongjo at regular weight, with air between the lines, like a letter rather than a banner */
-    var fam=latin?'"Instrument Serif",Georgia,"Times New Roman",serif':KRSERIF, sty=latin?'italic 400 ':'400 ', lh=latin?1.14:1.62, trk=latin?0:0.03, fs=300, GAP=0.55;
+    var fam=latin?'"Instrument Serif",Georgia,"Times New Roman",serif':KRSERIF, sty=latin?'italic 400 ':'400 ', lh=latin?1.2:1.62, trk=latin?0.045:0.05, fs=300, GAP=0.55;
     var nText=lines.filter(Boolean).length, nGap=lines.length-nText, rows=nText+nGap*GAP;
     function setFont(ctx,px){ ctx.font=sty+px+'px '+fam; try{ ctx.letterSpacing=(px*trk).toFixed(2)+'px'; }catch(e){} }
     setFont(c,fs); var mw=1; lines.forEach(function(l){ if(l) mw=Math.max(mw,c.measureText(l).width); });
@@ -537,11 +537,14 @@ function start(){
     for(var bl=0;bl<rawLs.length-1;bl++){ acc2+=rawLs[bl]+1; brAt[acc2]=1; }
     if(!hide) chars.forEach(function(ch,ix){ if(!/\S/.test(ch)){ titleEl.appendChild(brAt[ix]?document.createElement('br'):document.createTextNode(' ')); titleSpans.push(null); return; }
       var sp=document.createElement('span'); sp.className='c'; sp.textContent=ch; sp.setAttribute('data-i',ix); sp.style.setProperty('--d',((ix*0.11)%6).toFixed(2)+'s'); titleEl.appendChild(sp); titleSpans.push(sp); });
-    titleEl.className=(hide?'masked ':'')+(latin||hide?'':'kr ')+(n>40?'long':(n>16?'mid':''));
+    titleEl.className=(hide?'masked ':'')+(latin||hide?'':'kr '); fitTitleScroll();
     grownEl.textContent=countsText();
   }
+  /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
+  function fitTitleScroll(){ titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+2); titleEl.scrollTop=0; }
+  window.addEventListener('resize',function(){ fitTitleScroll(); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTitleScroll);
   function titleAt(e){ var t=document.elementFromPoint(e.clientX,e.clientY); if(!t||!t.getAttribute||t.parentNode!==titleEl) return -1; var ix=t.getAttribute('data-i'); return ix===null?-1:+ix; }
-  titleEl.addEventListener('pointerdown',function(e){ if(locked||mode!==0) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
+  titleEl.addEventListener('click',function(e){ if(locked||mode!==0) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
   /* tap a bulb: its letter, and its bits light up along the garland */
   var focusIdx=-1, focusStart=0, focusUntil=0, flights=[], liftIdx=-1, liftGi=-1, liftUntil=0;
   var flyEl=document.getElementById('fly'), liftEl=document.getElementById('lift');
@@ -718,8 +721,8 @@ function start(){
   var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, bottomEl=document.querySelector('.bottom');
   function layoutCam(force){
     if(!force&&mode===1&&textBox) return;      /* a phone showing the message: the text was placed for this aim, so keep it until the tree returns or the screen changes */
-    var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.min(Hh*0.27,110):Math.min(Hh*0.13,62))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?34:-10)), freeH=Math.max(120,Hh-topPx-botPx);
-    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.98*Hh/(freeH*2*tn),3.15/(0.95*2*tn*(W/Hh)));
+    var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.min(Hh*0.22,92):Math.min(Hh*0.12,56))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
+    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.6*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
     baseDistT=d; lookYT=0.02+((topPx+freeH/2)-Hh/2)*(2*d*tn)/Hh;
     if(!camInit){ camInit=true; baseDist=baseDistT; lookY=lookYT; }
   }
@@ -832,7 +835,7 @@ function start(){
   function reveal(){
     if(!previewing) track('star_open',{role:'recipient'},true);
     locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
-    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?'send':'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
+    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?'copy':'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
     v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
   }
   function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); placeToFrom(readingOn,true); if(card) document.body.classList.add('opened'); }      /* 'opened' last: From's fade-in starts from where it now sits */
@@ -864,14 +867,14 @@ function start(){
   window.addEventListener('orientationchange',function(){ baseVH=0; setTimeout(kbdState,400); });
   function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   function refreshLink(){ state.to=fTo.value.trim(); state.from=fFrom.value.trim(); if(!linkBox.hidden){ fLink.value=SHARE_BASE+'#'+cardName(); fNote.textContent=''; } }
-  sendBtn.addEventListener('click',function(){ firstGesture(); openSheet(); });
+  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ copyCard(sendBtn,function(){ return T(sendMode); }); return; } openSheet(); });
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!sheet.hidden) closeSheet(); });
   var fBits=document.getElementById('f-bits'), fCount=document.getElementById('f-count');
   function sheetMeta(){ var v=fMsg.value, n=Array.from(v).length, t=''; if(v.trim()){ var bb=new TextEncoder().encode(plainOf(v)); for(var x=0;x<bb.length;x++){ var o=bb[x].toString(2); while(o.length<8) o='0'+o; t+=o+' '; } }
-    fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(2,v.split('\n').length,Math.ceil(n/(n>70?22:(n>32?18:14))))); fMsg.style.fontSize=n>70?'17px':(n>32?'21px':''); }
+    fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(2,v.split('\n').length,Math.ceil(n/14))); }
   var lastLen=0;
   function scrub(el,multi,max){ if(el.__ime) return; var v=el.value, w=clip(Card.clean(v,multi),max); if(w!==v){ var at=el.selectionStart; el.value=w; try{ el.setSelectionRange(Math.min(at,w.length),Math.min(at,w.length)); }catch(e){} } }
   [[fTo,false,Card.NAMELEN],[fFrom,false,Card.NAMELEN],[fMsg,true,MAXLEN]].forEach(function(a){ var el=a[0];
@@ -936,14 +939,20 @@ function start(){
   document.getElementById('cardForm').addEventListener('submit',function(e){
     e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
     scrub(fTo,false,Card.NAMELEN); scrub(fFrom,false,Card.NAMELEN); scrub(fMsg,true,MAXLEN);
-    var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name;
-    fLink.value=url; if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
-    function done(k){ track('link_share',{method:k==='sent'?'share':'copy',theme:state.theme,lang:L()}); makeBtn.textContent=T(k); setTimeout(function(){ makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy'); },2200); }
-    function manual(){ track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
-    function copy(){ try{ navigator.clipboard.writeText(url).then(function(){ done('copied'); },manual); }catch(x){ manual(); } }
-    if(EXTERNAL&&navigator.share){ try{ navigator.share({title:T('shareTitle'),text:T('shareText'),url:url}).then(function(){ done('sent'); },function(err){ if(!err||err.name!=='AbortError') copy(); }); }catch(x){ copy(); } }
-    else copy();
+    if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
+    copyCard(makeBtn,function(){ return T('copy'); });
   });
+  /* The card's link straight to the clipboard, no share sheet. Used by the sheet's button and, after a preview has been
+     opened, by the main button. If the browser refuses, the sheet shows the link to copy by hand. */
+  function copyCard(btn,label){
+    var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name; fLink.value=url;
+    function done(){ track('link_share',{method:'copy',theme:state.theme,lang:L()}); btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }
+    function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
+    try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
+  }
+  document.getElementById('pvEdit').addEventListener('click',function(){ exitPreview(); });
+  /* another letter for someone else: the sender's name and the colour stay, the rest starts empty */
+  document.getElementById('pvNew').addEventListener('click',function(){ if(draft){ draft.to=''; draft.msg=''; } exitPreview(); try{ fTo.focus(); }catch(x){} });
   /* preview exactly what the recipient will see */
   document.getElementById('pvBtn').addEventListener('click',function(){
     state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
@@ -980,9 +989,9 @@ function start(){
   var langBtn=document.getElementById('lang');
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
-    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
+    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); document.getElementById('pvEdit').textContent=T('edit'); document.getElementById('pvNew').textContent=T('fresh'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
-    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy');
+    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T('copy');
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(card.from?T('lockFrom')(card.from):T('lock')); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
   }
@@ -1055,9 +1064,11 @@ function start(){
     uni.uHover.value+=(hoverT-uni.uHover.value)*Math.min(1,dt*2.6); uni.uMouse.value.lerp(mouseT,Math.min(1,dt*7));
     /* Sheet open on a phone: fit the whole tree into what is left above the letter (and above the keyboard, since the
        sheet follows the visual viewport), instead of sliding it down behind them. Wide screens keep the old nudge. */
+    /* iOS pushes the page up when the keyboard opens (visualViewport.offsetTop > 0): what is visible then starts at that
+       offset, not at the top of the canvas, and the header has scrolled away, so the space is measured from there. */
     var dist, lookAtY;
     if(W<Hh&&sheetK>0.001){
-      if(!sheet.hidden){ var cvH=canvas.clientHeight||Hh, topPx=Math.min(cvH*0.13,62), freeH=Math.max(110,cardFormEl.getBoundingClientRect().top-topPx-10), tn2=Math.tan(camera.fov*Math.PI/360);
+      if(!sheet.hidden){ var cvH=canvas.clientHeight||Hh, vTop=window.visualViewport?window.visualViewport.offsetTop:0, topPx=vTop>1?vTop+14:Math.min(cvH*0.13,62), freeH=Math.max(110,cardFormEl.getBoundingClientRect().top-topPx-10), tn2=Math.tan(camera.fov*Math.PI/360);
         sheetD=Math.max(4.98*cvH/(freeH*2*tn2),3.15/(0.95*2*tn2*(W/Hh))); sheetLY=0.02+((topPx+freeH/2)-cvH/2)*(2*sheetD*tn2)/cvH; }
       dist=(baseDist+(sheetD-baseDist)*sheetK)*zoom; lookAtY=lookY+(sheetLY-lookY)*sheetK;
     } else { dist=baseDist*zoom*(1+sheetK*0.3); lookAtY=lookY-sheetK*0.9; }
