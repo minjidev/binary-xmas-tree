@@ -3,11 +3,12 @@
 ## 구조
 - 서버 없음. 편지(받는 사람·보내는 사람·메시지·테마)는 링크의 `#` 뒤(fragment)에만 들어 있고, fragment는 브라우저가 서버로 보내지 않습니다.
 - **링크를 가진 사람은 누구나 편지를 읽을 수 있습니다.** 인코딩일 뿐 암호화가 아닙니다.
-- 저장하는 것: `localStorage`의 언어 선택(`bt-lang` = `ko`/`en`) 하나. 메시지·이름은 저장하지 않습니다.
+- 저장하는 것: `localStorage`의 언어 선택(`bt-lang` = `ko`/`en`) 하나. 메시지·이름은 저장하지 않습니다. GA를 켜면 gtag가 `_ga` 쿠키를 추가로 둡니다.
 
 ## 링크 검증 (`card.js`, 테스트: `node tests/card.test.js`)
 길이 상한(디코딩 전) → 접두사 `c-`(hex)/`b-`(base64url) → 문자 집합 → 바이트 상한 → UTF-8(fatal) → 필드 4개 →
-테마 `0–3` → 제어문자·방향 제어문자 거부 → 이름 12자·메시지 120자(코드포인트). 하나라도 어기면 안내만 띄우고 기본 트리를 보여 줍니다.
+테마 `0–3` → 제어문자·방향 제어문자 거부 → 이름 12자·메시지 120자(코드포인트). 빈 메시지도 거부합니다. 하나라도 어기면 안내만 띄우고 기본 트리를 보여 줍니다.
+접두사가 `c-`/`b-`가 아닌 fragment(다른 앵커)는 카드가 아니므로 안내 없이 무시합니다.
 
 ## 파일
 | 파일 | 내용 |
@@ -35,7 +36,7 @@ Cloudflare Pages·Netlify로 옮기면 저장소 루트에 `_headers` 파일을 
 
 ```
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

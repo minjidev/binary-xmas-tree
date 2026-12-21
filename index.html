@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Binary Christmas Tree</title>
@@ -54,7 +54,7 @@ html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);col
 </style>
 <div id="glow"></div>
 <div id="bk" aria-hidden="true"><i class="pool"></i><i class="core"></i></div>
-<canvas id="stage" aria-label="0과 1로 만든 3D 크리스마스 트리. 드래그로 회전, 탭하면 종소리와 파동, 길게 누르면 비트가 모이고, 별을 누르면 메시지 글자로 바뀝니다."></canvas>
+<canvas id="stage" role="img" aria-label="0과 1로 만든 3D 크리스마스 트리. 드래그로 회전, 탭하면 종소리와 파동, 길게 누르면 비트가 모이고, 별을 누르면 메시지 글자로 바뀝니다."></canvas>
 <div id="vig"></div>
 
 <style>
@@ -96,6 +96,7 @@ h1{margin:0;font:italic 400 clamp(38px,8.5vw,68px)/1 "Instrument Serif",Georgia,
 .sw:hover{opacity:1}
 .sw[aria-pressed="true"]{opacity:1;transform:scale(1.2);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 0 0 3px var(--bg),0 0 0 4px var(--ink)}
 .sw:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+#stage:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 #snd{height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.12em;cursor:pointer;opacity:.75;transition:opacity .3s,border-color .3s,color .3s;margin-left:6px}
 #snd:hover{opacity:1}
 #snd[aria-pressed="true"]{opacity:1;color:var(--acc);border-color:var(--acc)}
