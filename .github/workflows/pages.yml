@@ -20,6 +20,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # app.js / card.js / fonts.css have fixed names and Pages caches them for 10 minutes, so a refresh could pair a
+      # new index.html with an old script. A per-commit query makes every deploy fetch them fresh.
+      - name: Stamp asset URLs with the commit
+        run: |
+          sed -i -E 's#(src|href)="(app\.js|card\.js|fonts/fonts\.css)"#\1="\2?v='"${GITHUB_SHA::8}"'"#g' index.html
+          grep -c "?v=${GITHUB_SHA::8}" index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

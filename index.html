@@ -179,6 +179,12 @@ body.revealing #sendBtn,body.revealing #saveBtn,body.revealing #fromLine{visibil
   font:400 12px/1 var(--mono);letter-spacing:.04em;padding:calc(env(safe-area-inset-top) + 11px) 12px 11px;cursor:pointer}
 #pv b{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 body.pv .top{top:36px}
+/* after opening the preview: copy link (primary), save image, then edit / start a new one */
+#pvActs{display:none;gap:22px}
+body.pv.opened #pvActs{display:flex}
+#pvActs button{background:none;border:0;color:var(--dim);font:400 11.5px/1 var(--mono);letter-spacing:.06em;cursor:pointer;padding:8px 4px;text-decoration:underline;text-underline-offset:4px}
+#pvActs button:hover{color:var(--ink)}
+#pvActs button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.pv .hint{margin-top:36px}
 .letter .acts .cta{padding:11px 16px}
 body.locked .hint{font-size:13.5px;animation:breathe 2.2s ease-in-out infinite}
@@ -234,9 +240,10 @@ body.flat #cue{display:none!important}
   <div id="grown"></div>
   <div id="fromLine" class="tofrom"></div>
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
-  <button id="sendBtn" class="cta solid" type="button">트리 보내기 →</button>
+  <button id="sendBtn" class="cta solid" type="button">트리 편지 보내기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
   <button id="saveBtn" class="lnk" type="button" hidden>이미지로 간직하기</button>
+  <div id="pvActs"><button id="pvEdit" type="button">↩ 수정하기</button><button id="pvNew" type="button">새로 쓰기</button></div>
 </div>
 <button id="pv" type="button" hidden><span id="pvTxt">받는 사람 화면 미리보기 중 </span><b id="pvBack">돌아가기 ↩</b></button>
 <button id="bad" type="button" hidden role="alert"></button>
@@ -245,7 +252,7 @@ body.flat #cue{display:none!important}
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
 <div id="ks" hidden role="dialog" aria-modal="true"><img id="ksImg" alt=""><p id="ksTip"></p><button id="ksClose" class="lnk" type="button">닫기</button></div>
-<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="트리 보내기">
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="트리 편지 보내기">
   <form class="letter" id="cardForm" action="#">
     <div class="ln"><label class="k" for="f-to">TO</label><input id="f-to" type="text" maxlength="12" autocomplete="off" enterkeyhint="next" placeholder="받는 사람"></div>
     <textarea id="f-msg" rows="2" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Merry Christmas" aria-label="트리에 숨길 메시지"></textarea>
