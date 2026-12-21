@@ -7,14 +7,12 @@ var STR={
       lockFrom:function(f){return '★ 별을 눌러 '+f+'님이 숨겨둔 메시지를 열어보세요';},lock:'★ 별을 눌러 숨겨진 메시지를 열어보세요',
       send:'메시지를 숨겨서 트리 보내기 →',reply:'나도 트리 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
       pv:'받는 사람 화면 미리보기 중',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      fine:'글자 하나가 전구 하나가 되고, 문장의 0과 1이 가랜드에 이어져요. 받는 사람은 별을 눌러야 읽을 수 있어요.',
       close:'닫기',preview:'미리보기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter',
       lockFrom:function(f){return '★ Tap the star to open '+f+'’s hidden message';},lock:'★ Tap the star to open the hidden message',
       send:'Hide a message in a tree →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      fine:'Each letter lights one bulb, and the garland carries your sentence in 0s and 1s. They have to tap the star to read it.',
       close:'Close',preview:'Preview',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
 };
@@ -922,11 +920,11 @@ function start(){
 
   /* ---------- language ---------- */
   var pvTxt=document.getElementById('pvTxt'), pvBack=document.getElementById('pvBack'), privEl=document.getElementById('f-priv');
-  var langBtn=document.getElementById('lang'), fineEl=document.querySelector('.letter .fine');
+  var langBtn=document.getElementById('lang');
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
-    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh'); fineEl.textContent=T('fine');
+    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
     document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy');
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(card.from?T('lockFrom')(card.from):T('lock')); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
