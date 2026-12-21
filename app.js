@@ -861,7 +861,7 @@ function start(){
     c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,34,acc,6); }
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
     c.globalAlpha=0.5; var by=Math.min(1862,Math.max(1800,y+52)); spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
-    spaced(countsText().toUpperCase()+(EXTERNAL?'  ·  '+location.host+location.pathname.replace(/\/(index\.html)?$/,''):''),by+42,22,ink,3); c.globalAlpha=1;
+    if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
     return out;
   }
   window.__keepsake=makeKeepsake;
