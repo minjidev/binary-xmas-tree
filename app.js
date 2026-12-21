@@ -685,7 +685,7 @@ function start(){
     starMat.color.lerp(target.star,f); suni.uCol.value.lerp(target.snow,f); }
 
   /* ---------- sizing ---------- */
-  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,sheetK=0;
+  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
   function resize(){
     W=window.innerWidth||1; Hh=window.innerHeight||1; var dpr=Math.max(0.75,Math.min(window.devicePixelRatio||1,2)*dprScale);
     renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false);
@@ -823,12 +823,23 @@ function start(){
     track('compose_open',{role:card?'recipient':'visitor'},true);
     if(card){ var replyTo=card.from; endCard(); if(!state.to) state.to=replyTo; setMsgLive('',true); if(mode!==0) goMode(0); }
     fTo.value=state.to; fFrom.value=state.from; fMsg.value=state.msg; sheetMeta();
-    linkBox.hidden=true; fNote.textContent=''; sheet.hidden=false;
+    linkBox.hidden=true; fNote.textContent=''; sheet.hidden=false; document.body.classList.add('composing');
     if(window.matchMedia&&matchMedia('(hover:hover)').matches){ try{(fTo.value?(fFrom.value?fMsg:fFrom):fTo).focus();}catch(e){} }
   }
-  function closeSheet(){ sheet.hidden=true; try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
-  if(window.visualViewport){ var vv=window.visualViewport, fitSheet=function(){ sheet.style.top=vv.offsetTop+'px'; sheet.style.bottom='auto'; sheet.style.height=vv.height+'px'; };
+  function closeSheet(){ sheet.hidden=true; document.body.classList.remove('kbd','composing'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
+  /* Is the on-screen keyboard up? A field in the sheet has focus and the visible height is well below what it was without one. */
+  var baseVH=0;
+  function kbdState(){
+    var ae=document.activeElement, inF=!sheet.hidden&&ae&&sheet.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&!ae.readOnly;
+    var h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+    if(!inF) baseVH=h;
+    document.body.classList.toggle('kbd',!!(inF&&baseVH&&h<baseVH-120));
+  }
+  if(window.visualViewport){ var vv=window.visualViewport, fitSheet=function(){ sheet.style.top=vv.offsetTop+'px'; sheet.style.bottom='auto'; sheet.style.height=vv.height+'px'; kbdState(); };
     vv.addEventListener('resize',fitSheet); vv.addEventListener('scroll',fitSheet); fitSheet(); }
+  else window.addEventListener('resize',kbdState);
+  document.addEventListener('focusin',kbdState); document.addEventListener('focusout',function(){ setTimeout(kbdState,60); });
+  window.addEventListener('orientationchange',function(){ baseVH=0; setTimeout(kbdState,400); });
   function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   function refreshLink(){ state.to=fTo.value.trim(); state.from=fFrom.value.trim(); if(!linkBox.hidden){ fLink.value=SHARE_BASE+'#'+cardName(); fNote.textContent=''; } }
   sendBtn.addEventListener('click',function(){ firstGesture(); openSheet(); });
@@ -920,7 +931,7 @@ function start(){
   function exitPreview(){
     previewing=false; pvEl.hidden=true; document.body.classList.remove('pv'); layoutCam(); endCard(); if(mode!==0||pending!==null) goMode(0);
     if(draft){ fTo.value=draft.to; fFrom.value=draft.from; fMsg.value=draft.msg; state.to=draft.to.trim(); state.from=draft.from.trim(); }
-    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false;
+    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
   }
   pvEl.addEventListener('click',exitPreview);
   /* rotating one-line tips */
@@ -1020,9 +1031,17 @@ function start(){
     group.rotation.y=rotY;
     if(performance.now()-lastMove>2500&&!dragging) hoverT=0;
     uni.uHover.value+=(hoverT-uni.uHover.value)*Math.min(1,dt*2.6); uni.uMouse.value.lerp(mouseT,Math.min(1,dt*7));
-    var dist=baseDist*zoom*(1+sheetK*0.3); uni.uDist.value=dist;
+    /* Sheet open on a phone: fit the whole tree into what is left above the letter (and above the keyboard, since the
+       sheet follows the visual viewport), instead of sliding it down behind them. Wide screens keep the old nudge. */
+    var dist, lookAtY;
+    if(W<Hh&&sheetK>0.001){
+      if(!sheet.hidden){ var cvH=canvas.clientHeight||Hh, topPx=Math.min(cvH*0.13,62), freeH=Math.max(110,cardFormEl.getBoundingClientRect().top-topPx-10), tn2=Math.tan(camera.fov*Math.PI/360);
+        sheetD=Math.max(4.98*cvH/(freeH*2*tn2),3.15/(0.95*2*tn2*(W/Hh))); sheetLY=0.02+((topPx+freeH/2)-cvH/2)*(2*sheetD*tn2)/cvH; }
+      dist=(baseDist+(sheetD-baseDist)*sheetK)*zoom; lookAtY=lookY+(sheetLY-lookY)*sheetK;
+    } else { dist=baseDist*zoom*(1+sheetK*0.3); lookAtY=lookY-sheetK*0.9; }
+    uni.uDist.value=dist;
     var cy=Math.sin(tilt)*dist, cz=Math.cos(tilt)*dist;
-    camera.position.set(0,cy-0.1,cz); camera.lookAt(0,lookY-sheetK*(W>Hh?0.9:1.5),0);
+    camera.position.set(0,cy-0.1,cz); camera.lookAt(0,lookAtY,0);
     uni.uStarK.value=0.04*Math.sin(time*2.1)+starKick*0.16+(locked?0.12*(0.5+0.5*Math.sin(time*4.2)):0);
     var sPulse=1.25+0.08*Math.sin(time*2.1)+starKick*0.2+(locked?0.16*(0.5+0.5*Math.sin(time*4.2)):0); star.scale.set(sPulse,sPulse,1); starMat.rotation=0;
     lerpTheme(Math.min(1,dt*3));
