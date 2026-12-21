@@ -209,6 +209,8 @@ body.kbd .letter textarea{max-height:70px;padding:8px 0 2px;font-size:21px}
 body.kbd .letter .ln{padding:0 0 4px}
 body.kbd .letter .meta{margin-top:6px;justify-content:flex-end}
 body.kbd #sheet{background:none}
+/* the page's own title and buttons sit under the sheet; iOS shows that strip through its translucent keyboard bar */
+body.composing .bottom,body.composing .hint{visibility:hidden}
 .letter .acts .sp{flex:1}
 #f-link{width:100%;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:8px;color:var(--ink);font:400 16px/1.3 var(--mono);padding:9px 10px;outline:none;margin-top:8px}
 #linkBox{display:flex;flex-direction:column;gap:8px}

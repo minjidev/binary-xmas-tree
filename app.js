@@ -823,10 +823,10 @@ function start(){
     track('compose_open',{role:card?'recipient':'visitor'},true);
     if(card){ var replyTo=card.from; endCard(); if(!state.to) state.to=replyTo; setMsgLive('',true); if(mode!==0) goMode(0); }
     fTo.value=state.to; fFrom.value=state.from; fMsg.value=state.msg; sheetMeta();
-    linkBox.hidden=true; fNote.textContent=''; sheet.hidden=false;
+    linkBox.hidden=true; fNote.textContent=''; sheet.hidden=false; document.body.classList.add('composing');
     if(window.matchMedia&&matchMedia('(hover:hover)').matches){ try{(fTo.value?(fFrom.value?fMsg:fFrom):fTo).focus();}catch(e){} }
   }
-  function closeSheet(){ sheet.hidden=true; document.body.classList.remove('kbd'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
+  function closeSheet(){ sheet.hidden=true; document.body.classList.remove('kbd','composing'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
   /* Is the on-screen keyboard up? A field in the sheet has focus and the visible height is well below what it was without one. */
   var baseVH=0;
   function kbdState(){
@@ -931,7 +931,7 @@ function start(){
   function exitPreview(){
     previewing=false; pvEl.hidden=true; document.body.classList.remove('pv'); layoutCam(); endCard(); if(mode!==0||pending!==null) goMode(0);
     if(draft){ fTo.value=draft.to; fFrom.value=draft.from; fMsg.value=draft.msg; state.to=draft.to.trim(); state.from=draft.from.trim(); }
-    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false;
+    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
   }
   pvEl.addEventListener('click',exitPreview);
   /* rotating one-line tips */
