@@ -8,10 +8,10 @@ var SEP='\u001f';
 var MAX_BYTES=(NAMELEN*2+MAXLEN)*4+4;                          /* worst case: every code point is 4 bytes, 3 separators, 1 theme digit */
 var MAX_HASH=2+MAX_BYTES*2;                                    /* prefix + hex, the longer of the two encodings */
 
-/* C0 controls (the field separator among them), DEL, C1 controls, line/paragraph separators,
+/* C0 controls (the field separator among them), DEL, C1 controls, ALM/LRM/RLM, line/paragraph separators,
    bidi embedding/override/isolate marks, BOM and the interlinear annotation marks. ZWJ and variation selectors stay: emoji need them. */
-var BAD_ONE=/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff\ufff9-\ufffb]/;
-var BAD_ALL=/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
+var BAD_ONE=/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff\ufff9-\ufffb]/;
+var BAD_ALL=/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
 var LONE=/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/;
 
 function nfc(s){ try{ return s.normalize('NFC'); }catch(e){ return s; } }
@@ -61,7 +61,7 @@ function readCard(hash){
     if(kind==='c-'){ if(!body||body.length%2||!/^[0-9a-f]+$/.test(body)) return {status:'bad'}; bytes=fromHex(body); }
     else{ if(!body||body.length%4===1||!/^[A-Za-z0-9_-]+$/.test(body)) return {status:'bad'}; bytes=fromB64(body); }
     if(!bytes.length||bytes.length>MAX_BYTES) return {status:'bad'};
-    var text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);            /* throws on malformed UTF-8 */
+    var text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);            /* throws on malformed UTF-8 */
     var f=text.split(SEP); if(f.length!==4) return {status:'bad'};
     if(!/^[0-3]$/.test(f[3])) return {status:'bad'};
     if(BAD_ONE.test(f[0])||BAD_ONE.test(f[1])||BAD_ONE.test(f[2])||/\n/.test(f[0])||/\n/.test(f[1])) return {status:'bad'};
@@ -74,7 +74,7 @@ function decodeCard(hash){ var r=readCard(hash); return r.status==='ok'?r.card:n
 
 /* -> 'b-…' or '' when there is nothing valid to send */
 function encodeCard(c){
-  var to=clip(clean(c&&c.to,false).trim(),NAMELEN), from=clip(clean(c&&c.from,false).trim(),NAMELEN), msg=clip(clean(c&&c.msg,true).trim(),MAXLEN).trim();
+  var to=clip(clean(c&&c.to,false).trim(),NAMELEN).trim(), from=clip(clean(c&&c.from,false).trim(),NAMELEN).trim(), msg=clip(clean(c&&c.msg,true).trim(),MAXLEN).trim();
   var ti=THEME_KEYS.indexOf(c&&c.theme); if(ti<0||!msg) return '';
   var b=new TextEncoder().encode([to,from,msg,ti].join(SEP)), o='', x;
   for(x=0;x<b.length;x++) o+=String.fromCharCode(b[x]);
