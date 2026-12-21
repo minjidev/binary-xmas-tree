@@ -436,11 +436,10 @@ function start(){
     /* where the first letter sits: the bits that spell it are pulled out of the tree first */
     var fl=0; while(fl<lines.length&&!lines[fl]) fl++; setFont(c,fs); var fch=Array.from(lines[fl])[0], flw=c.measureText(lines[fl]).width, fcw=c.measureText(fch).width;
     /* the first glyph is painted once more, in yellow, only where ink already is: blue = 0 marks exactly its strokes */
-    function paintAll(ctx,scale){ ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#fff'; paint(ctx,scale); ctx.globalCompositeOperation='source-atop'; ctx.fillStyle='#ff0';
-      ctx.setTransform(scale,0,0,scale,0,0); setFont(ctx,fs); ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(fch,cw/2-flw/2,ys[fl]); ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; }
+    function paintAll(ctx,scale){ ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#fff'; paint(ctx,scale); }
     paintAll(c,1);
     var d=c.getImageData(0,0,cw,chh).data, pts=[], fpts=[];
-    for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); if(d[(y*cw+x)*4+2]<110) fpts.push(x,y); }
+    for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
     var n=pts.length/2; if(!n) return false;
     var textYs=ys.filter(function(v){return v>=0;});
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
@@ -478,7 +477,10 @@ function start(){
       '  float rev=smoothstep(0.0,0.2,uReveal*1.25-vUv.x);',
       '  float sheen=exp(-pow((vUv.x+vUv.y*0.25-(fract(uTime*0.08)*2.4-0.7))*5.0,2.0));',
       '  float inF=smoothstep(0.75,0.35,s.b);',
-      '  float a=s.a*max(rev*uOp,inF*uFirstOn); gl_FragColor=vec4(uInk*(0.92+0.18*sheen)*a,a); }'].join('\n'),
+      '  float a=s.a*max(rev*uOp,inF*uFirstOn);',
+      '  float sat=max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b));',
+      '  vec3 col=mix(uInk*(0.92+0.18*sheen),s.rgb,smoothstep(0.08,0.25,sat));',
+      '  gl_FragColor=vec4(col*a,a); }'].join('\n'),
     transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,
     blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
   var glowMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),glowMat); glowMesh.visible=false; glowMesh.renderOrder=-1; group.add(glowMesh);
