@@ -1039,9 +1039,11 @@ function start(){
     uni.uHover.value+=(hoverT-uni.uHover.value)*Math.min(1,dt*2.6); uni.uMouse.value.lerp(mouseT,Math.min(1,dt*7));
     /* Sheet open on a phone: fit the whole tree into what is left above the letter (and above the keyboard, since the
        sheet follows the visual viewport), instead of sliding it down behind them. Wide screens keep the old nudge. */
+    /* iOS pushes the page up when the keyboard opens (visualViewport.offsetTop > 0): what is visible then starts at that
+       offset, not at the top of the canvas, and the header has scrolled away, so the space is measured from there. */
     var dist, lookAtY;
     if(W<Hh&&sheetK>0.001){
-      if(!sheet.hidden){ var cvH=canvas.clientHeight||Hh, topPx=Math.min(cvH*0.13,62), freeH=Math.max(110,cardFormEl.getBoundingClientRect().top-topPx-10), tn2=Math.tan(camera.fov*Math.PI/360);
+      if(!sheet.hidden){ var cvH=canvas.clientHeight||Hh, vTop=window.visualViewport?window.visualViewport.offsetTop:0, topPx=vTop>1?vTop+14:Math.min(cvH*0.13,62), freeH=Math.max(110,cardFormEl.getBoundingClientRect().top-topPx-10), tn2=Math.tan(camera.fov*Math.PI/360);
         sheetD=Math.max(4.98*cvH/(freeH*2*tn2),3.15/(0.95*2*tn2*(W/Hh))); sheetLY=0.02+((topPx+freeH/2)-cvH/2)*(2*sheetD*tn2)/cvH; }
       dist=(baseDist+(sheetD-baseDist)*sheetK)*zoom; lookAtY=lookY+(sheetLY-lookY)*sheetK;
     } else { dist=baseDist*zoom*(1+sheetK*0.3); lookAtY=lookY-sheetK*0.9; }
