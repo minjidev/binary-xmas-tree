@@ -27,7 +27,7 @@ function hashNow(){ var h=''; try{ h=String(location.hash||''); }catch(e){} retu
 /* ---------- analytics (Google Analytics 4) ----------
    Off until GA_ID is filled in. What is sent: the page address WITHOUT its #fragment (that is where the letter lives),
    and the event names below with fixed-vocabulary parameters. Never the message, the names, the link or anything typed. */
-var GA_ID='';                                          /* e.g. 'G-XXXXXXXXXX' */
+var GA_ID='G-7HHMM8DSE2';                                          /* e.g. 'G-XXXXXXXXXX' */
 var EVENTS={card_view:1,star_open:1,compose_open:1,card_write:1,card_preview:1,link_share:1,link_invalid:1};
 var PARAM_VALUES={role:['visitor','recipient','sender'],method:['share','copy','manual'],lang:['ko','en'],theme:THEME_KEYS};
 var gaOn=false, sentOnce={};
