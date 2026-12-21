@@ -205,6 +205,9 @@ body.locked .hint{font-size:13.5px;animation:breathe 2.2s ease-in-out infinite}
 #cue span{position:absolute;left:40px;top:-9px;white-space:nowrap;font:400 12.5px/1.4 var(--mono);color:var(--acc);letter-spacing:.04em;text-shadow:0 0 8px #000,0 0 3px #000}
 #cue span:empty{display:none}
 body.lite #more,body.lite #moreBtn,body.lite #snd,body.lite #sendBtn,body.lite #saveBtn,body.lite #decode,body.lite #cd,body.lite #grown{display:none!important}
+/* flat: no WebGL, every feature kept. The message shows as text instead of on the tree; the star cue would point at the hidden 3D star. */
+body.flat.reading h1{opacity:1}
+body.flat #cue{display:none!important}
 #liteMsg{white-space:pre-line;font:600 clamp(22px,6.5vw,34px)/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);text-align:center;text-shadow:0 0 24px color-mix(in srgb,var(--acc) 50%,transparent);max-width:86vw;word-break:keep-all}
 #err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;font-size:13px;color:var(--dim)}
 </style>
