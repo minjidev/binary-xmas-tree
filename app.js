@@ -401,7 +401,7 @@ function start(){
       for(var x=0;x<b.length;x++) for(var y=7;y>=0;y--) bits.push((b[x]>>y)&1);
       chars.push(ch); charBits.push([s,bits.length-s]); });
     function lay(){ for(var q=0;q<N_GAR;q++){ var gid=GAR0+q, gk=rnd[gid*4+3]; fix[gid]=(gk>0.5&&gk<1.5)?bits[rnd[gid*4]%bits.length]:-1; } fixAttr.needsUpdate=true; }
-    buildTree(text,uni.uTime.value<3); lay(); warmFont(text); uni.uMsgBits.value=bits.length; msgBits=bits; decodeIdx=0; decodeAt=0; if(typeof renderTitle==='function') renderTitle();
+    buildTree(text,uni.uTime.value<3); lay(); warmFont(text); schedulePrewarm(); uni.uMsgBits.value=bits.length; msgBits=bits; decodeIdx=0; decodeAt=0; if(typeof renderTitle==='function') renderTitle();
   }
   var msgBits=[];
   var demoLeft=0;
@@ -419,10 +419,19 @@ function start(){
   /* ---------- bits → letters ---------- */
   var textOn=false;
   var KRSERIF='"Gowun Batang","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif';
-  function warmFont(text){ if(/^[\x20-\x7e\n]*$/.test(text)||!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Gowun Batang"',text).then(function(){ if(mode===1&&!revOn) buildText(); },function(){}); }catch(e){} }
-  function buildText(){
-    var portrait=W<Hh*0.8, nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(10,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
-    var cw=portrait?1200:1440,chh=portrait?1500:840,tc=document.createElement('canvas'); tc.width=cw; tc.height=chh; var c=tc.getContext('2d');
+  function warmFont(text){ if(/^[\x20-\x7e\n]*$/.test(text)||!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Gowun Batang"',text).then(function(){ fontGen++; if(mode===1&&!revOn) buildText(); else schedulePrewarm(); },function(){}); }catch(e){} }
+  /* The costly half of buildText (laying out the lines, rasterising them, reading the pixels back) depends only on the
+     message, the orientation and which fonts are loaded, so it is cached and done ahead of time, not on the star tap.
+     The read-back canvas is created with willReadFrequently: a GPU canvas stalls on getImageData, badly so on phones. */
+  var rasterKey='', raster=null, fontGen=0, rasterCanvas=null, rasterCtx=null, sharpKey='', glowWarm=0, prewarmT=0;
+  function textRaster(){
+    var portrait=W<Hh*0.8, key=state.msg+'\u0000'+portrait+'\u0000'+fontGen;
+    if(raster&&key===rasterKey) return raster;
+    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(10,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
+    var cw=portrait?1200:1440,chh=portrait?1500:840;
+    if(!rasterCanvas){ rasterCanvas=document.createElement('canvas'); try{ rasterCtx=rasterCanvas.getContext('2d',{willReadFrequently:true}); }catch(e){} if(!rasterCtx) rasterCtx=rasterCanvas.getContext('2d'); }
+    if(rasterCanvas.width!==cw||rasterCanvas.height!==chh){ rasterCanvas.width=cw; rasterCanvas.height=chh; } else rasterCtx.clearRect(0,0,cw,chh);
+    var c=rasterCtx;
     var raw=(state.msg&&state.msg.trim())?state.msg:DEFAULT_MSG, latin=/^[\x20-\x7e\n]+$/.test(raw);
     /* Latin in the title's italic serif; Hangul in an upright myeongjo at regular weight, with air between the lines, like a letter rather than a banner */
     var fam=latin?'"Instrument Serif",Georgia,"Times New Roman",serif':KRSERIF, sty=latin?'italic 400 ':'400 ', lh=latin?1.14:1.62, trk=latin?0:0.03, fs=300, GAP=0.55;
@@ -433,15 +442,25 @@ function start(){
     var ys=[], yy=chh/2-(rows*fs*lh)/2+fs*lh/2; lines.forEach(function(l){ if(l){ ys.push(yy); yy+=fs*lh; } else { ys.push(-1); yy+=fs*lh*GAP; } });
     function paint(ctx,scale){ ctx.setTransform(scale,0,0,scale,0,0); setFont(ctx,fs); ctx.textAlign='center'; ctx.textBaseline='middle';
       lines.forEach(function(l,li){ if(l) ctx.fillText(l,cw/2,ys[li]); }); ctx.setTransform(1,0,0,1,0,0); }
-    /* where the first letter sits: the bits that spell it are pulled out of the tree first */
-    var fl=0; while(fl<lines.length&&!lines[fl]) fl++; setFont(c,fs); var fch=Array.from(lines[fl])[0], flw=c.measureText(lines[fl]).width, fcw=c.measureText(fch).width;
-    /* the first glyph is painted once more, in yellow, only where ink already is: blue = 0 marks exactly its strokes */
     function paintAll(ctx,scale){ ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#fff'; paint(ctx,scale); }
     paintAll(c,1);
-    var d=c.getImageData(0,0,cw,chh).data, pts=[], fpts=[];
+    var d=c.getImageData(0,0,cw,chh).data, pts=[];
     for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
-    var n=pts.length/2; if(!n) return false;
-    var textYs=ys.filter(function(v){return v>=0;});
+    raster={cw:cw,chh:chh,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
+  }
+  function paintSharp(R){ if(sharpKey===R.key) return;
+    if(sharpCanvas.width!==Math.round(R.cw*TS)||sharpCanvas.height!==Math.round(R.chh*TS)){ sharpCanvas.width=Math.round(R.cw*TS); sharpCanvas.height=Math.round(R.chh*TS); }
+    var s2=sharpCanvas.getContext('2d'); s2.clearRect(0,0,sharpCanvas.width,sharpCanvas.height); R.paintAll(s2,TS); sharpTex.needsUpdate=true; sharpKey=R.key; }
+  /* in idle time: raster + sharp layer, then draw the (fully transparent) text layer for a couple of frames so its shader
+     compiles and its texture uploads now rather than in the middle of the reveal */
+  function idle(fn){ if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:1500}); else setTimeout(fn,0); }
+  /* after the tree has grown (not during the intro), and in two slices so neither is a long freeze */
+  function prewarmText(){ if(mode===1) return; if(uni.uTime.value<3.5){ schedulePrewarm(); return; }
+    try{ var R=textRaster(); if(R.n) idle(function(){ if(mode===1) return; try{ paintSharp(R); glowWarm=2; }catch(e){} }); }catch(e){} }
+  function schedulePrewarm(){ clearTimeout(prewarmT); prewarmT=setTimeout(function(){ idle(prewarmText); },600); }
+  function buildText(){
+    var R=textRaster(), cw=R.cw, chh=R.chh, pts=R.pts, n=R.n, textYs=R.textYs, fpts=[];
+    if(!n) return false;
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
     var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; cy=-0.18;
     var f0=0; while(f0<chars.length-1&&!/\S/.test(chars[f0])) f0++; var ls=charBits[f0][0], ll=charBits[f0][1], rowSp=Math.min(0.13,vis*0.78/(ll+Math.floor(ll/8)*0.4)), rowW=(ll-1+Math.floor((ll-1)/8)*0.4)*rowSp;
@@ -459,9 +478,7 @@ function start(){
       sca[id*3]=(sx+Math.random()-0.5-cw/2)/cw*TW; sca[id*3+1]=cy-(sy+Math.random()-0.5-chh/2)/cw*TW; sca[id*3+2]=(Math.random()-0.5)*0.05; }
     midAttr.needsUpdate=true; auxAttr.needsUpdate=true;
     scaAttr.needsUpdate=true; bit2Attr.needsUpdate=true; layoutKind=1;
-    if(sharpCanvas.width!==Math.round(cw*TS)||sharpCanvas.height!==Math.round(chh*TS)){ sharpCanvas.width=Math.round(cw*TS); sharpCanvas.height=Math.round(chh*TS); }
-    var s2=sharpCanvas.getContext('2d'); s2.clearRect(0,0,sharpCanvas.width,sharpCanvas.height); paintAll(s2,TS);
-    sharpTex.needsUpdate=true; glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); return true;
+    paintSharp(R); glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); return true;
   }
 
   /* the readable layer: crisp lettering with a warm halo, lit left to right once the bits have settled, with the bits glittering on top */
@@ -1018,7 +1035,7 @@ function start(){
     glowMat.uniforms.uFirstOn.value=0;
     uni.uTextDim.value+=(tOp-uni.uTextDim.value)*Math.min(1,dt*1.5);
     if(tOp>0.5) textReveal=Math.min(1,textReveal+dt/2.0); else if(uni.uTextDim.value<0.03) textReveal=0;
-    glowMat.uniforms.uOp.value=uni.uTextDim.value; glowMat.uniforms.uReveal.value=textReveal; glowMesh.visible=uni.uTextDim.value>0.004||glowMat.uniforms.uFirstOn.value>0.004;
+    glowMat.uniforms.uOp.value=uni.uTextDim.value; glowMat.uniforms.uReveal.value=textReveal; glowMesh.visible=glowWarm>0||uni.uTextDim.value>0.004||glowMat.uniforms.uFirstOn.value>0.004; if(glowWarm>0) glowWarm--;
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);
     if(!building&&time>grownHide&&grownEl.classList.contains('show')) grownEl.classList.remove('show');
