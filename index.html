@@ -202,6 +202,13 @@ body.locked .hint{font-size:13.5px;animation:breathe 2.2s ease-in-out infinite}
 .letter .acts{display:flex;gap:6px;align-items:center;margin-top:10px}
 .letter .x{background:transparent;border:0;color:var(--dim);font:400 12px/1 var(--mono);letter-spacing:.06em;cursor:pointer;padding:12px 8px 12px 0}
 .letter .x:hover{color:var(--ink)}
+/* keyboard up: only the three fields and the count stay, so the tree keeps most of what the keyboard leaves */
+body.kbd .letter{padding:12px 24px 10px;gap:2px}
+body.kbd .letter .themes,body.kbd #f-priv,body.kbd #linkBox,body.kbd .letter .acts,body.kbd #f-bits{display:none}
+body.kbd .letter textarea{max-height:70px;padding:8px 0 2px;font-size:21px}
+body.kbd .letter .ln{padding:0 0 4px}
+body.kbd .letter .meta{margin-top:6px;justify-content:flex-end}
+body.kbd #sheet{background:none}
 .letter .acts .sp{flex:1}
 #f-link{width:100%;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:8px;color:var(--ink);font:400 16px/1.3 var(--mono);padding:9px 10px;outline:none;margin-top:8px}
 #linkBox{display:flex;flex-direction:column;gap:8px}
