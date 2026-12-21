@@ -5,16 +5,14 @@ var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
   ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'글자를 눌러보세요',
       lockFrom:function(f){return '★ 별을 눌러 '+f+'님이 숨겨둔 메시지를 열어보세요';},lock:'★ 별을 눌러 숨겨진 메시지를 열어보세요',
-      send:'메시지를 숨겨서 트리 보내기 →',reply:'나도 트리 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
-      pv:'받는 사람 화면 미리보기 중',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      fine:'글자 하나가 전구 하나가 되고, 문장의 0과 1이 가랜드에 이어져요. 받는 사람은 별을 눌러야 읽을 수 있어요.',
+      send:'트리 보내기 →',reply:'나도 트리 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
+      pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
       close:'닫기',preview:'미리보기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter',
       lockFrom:function(f){return '★ Tap the star to open '+f+'’s hidden message';},lock:'★ Tap the star to open the hidden message',
-      send:'Hide a message in a tree →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
-      pv:'Previewing what they will see',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      fine:'Each letter lights one bulb, and the garland carries your sentence in 0s and 1s. They have to tap the star to read it.',
+      send:'Send a tree →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
+      pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
       close:'Close',preview:'Preview',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
 };
@@ -268,8 +266,8 @@ function start(){
   '  float m=uBuild>0.5?clamp(uMorph*1.8-(1.0-key)*0.8,0.0,1.0):clamp(uMorph*1.7-ph*0.7,0.0,1.0); m=m*m*(3.0-2.0*m); if(gnd) m*=1.0-uText; if(star) m=0.0;',
   '  float sa=(uTime*0.07+m*1.2)*(1.0-uText); float cs=cos(sa),sn=sin(sa);',
   '  vec3 sc=vec3(aScatter.x*cs-aScatter.z*sn,aScatter.y+mix(0.12,0.012,uText)*sin(uTime*0.6+ph*6.283),aScatter.x*sn+aScatter.z*cs);',
-  '  float lead=aAux.y, ra=0.0, rb=0.0; bool rev=uRevOn>0.5&&!gnd&&!star;',
-  '  if(rev){ if(lead>0.5){ ra=smoothstep(1.4,2.6,uRevT); rb=smoothstep(3.7,4.7,uRevT); m=rb; } else { float st=4.6+3.0*(1.0-pow(1.0-aAux.x,2.0)); m=smoothstep(st,st+0.9,uRevT); } }',
+  '  float lead=0.0, ra=0.0, rb=0.0; bool rev=uRevOn>0.5&&!gnd&&!star;',
+  '  if(rev){ if(lead>0.5){ ra=smoothstep(1.4,2.6,uRevT); rb=smoothstep(3.7,4.7,uRevT); m=rb; } else { float st=1.0+3.4*(1.0-pow(1.0-aAux.x,2.0)); m=smoothstep(st,st+1.8,uRevT); } }',
   '  if(rev&&lead>0.5) p=mix(mix(p,aMid,ra),sc,rb); else p=mix(p,sc,m);',
   '  if(uBuild>0.5&&!gnd&&!star){ float sw=m*(1.0-m)*3.2; float c2=cos(sw),s2=sin(sw); p=vec3(p.x*c2-p.z*s2,p.y+m*(1.0-m)*0.35,p.x*s2+p.z*c2); }',
   '  float boost=0.0; float wl=0.0;',
@@ -438,11 +436,10 @@ function start(){
     /* where the first letter sits: the bits that spell it are pulled out of the tree first */
     var fl=0; while(fl<lines.length&&!lines[fl]) fl++; setFont(c,fs); var fch=Array.from(lines[fl])[0], flw=c.measureText(lines[fl]).width, fcw=c.measureText(fch).width;
     /* the first glyph is painted once more, in yellow, only where ink already is: blue = 0 marks exactly its strokes */
-    function paintAll(ctx,scale){ ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#fff'; paint(ctx,scale); ctx.globalCompositeOperation='source-atop'; ctx.fillStyle='#ff0';
-      ctx.setTransform(scale,0,0,scale,0,0); setFont(ctx,fs); ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(fch,cw/2-flw/2,ys[fl]); ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; }
+    function paintAll(ctx,scale){ ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#fff'; paint(ctx,scale); }
     paintAll(c,1);
     var d=c.getImageData(0,0,cw,chh).data, pts=[], fpts=[];
-    for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); if(d[(y*cw+x)*4+2]<110) fpts.push(x,y); }
+    for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
     var n=pts.length/2; if(!n) return false;
     var textYs=ys.filter(function(v){return v>=0;});
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
@@ -480,7 +477,10 @@ function start(){
       '  float rev=smoothstep(0.0,0.2,uReveal*1.25-vUv.x);',
       '  float sheen=exp(-pow((vUv.x+vUv.y*0.25-(fract(uTime*0.08)*2.4-0.7))*5.0,2.0));',
       '  float inF=smoothstep(0.75,0.35,s.b);',
-      '  float a=s.a*max(rev*uOp,inF*uFirstOn); gl_FragColor=vec4(uInk*(0.92+0.18*sheen)*a,a); }'].join('\n'),
+      '  float a=s.a*max(rev*uOp,inF*uFirstOn);',
+      '  float sat=max(s.r,max(s.g,s.b))-min(s.r,min(s.g,s.b));',
+      '  vec3 col=mix(uInk*(0.92+0.18*sheen),s.rgb,smoothstep(0.08,0.25,sat));',
+      '  gl_FragColor=vec4(col*a,a); }'].join('\n'),
     transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,
     blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
   var glowMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),glowMat); glowMesh.visible=false; glowMesh.renderOrder=-1; group.add(glowMesh);
@@ -863,7 +863,7 @@ function start(){
     c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,34,acc,6); }
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
     c.globalAlpha=0.5; var by=Math.min(1862,Math.max(1800,y+52)); spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
-    spaced(countsText().toUpperCase()+(EXTERNAL?'  ·  '+location.host+location.pathname.replace(/\/(index\.html)?$/,''):''),by+42,22,ink,3); c.globalAlpha=1;
+    if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
     return out;
   }
   window.__keepsake=makeKeepsake;
@@ -871,12 +871,17 @@ function start(){
   saveBtn.addEventListener('click',function(){
     if(glLost) return;
     var cv; try{ cv=makeKeepsake(); }catch(e){ return; }
-    cv.toBlob(function(b){ if(!b) return;
-      function dl(){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); }
-      try{ var f=new File([b],'binary-tree.png',{type:'image/png'});
-        if(MOBILE&&navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(function(err){ if(!err||err.name!=='AbortError') dl(); }); return; } }catch(e){}
-      dl(); },'image/png');
+    if(VIEW_TO_SAVE){ ksImg.src=cv.toDataURL('image/png'); ksImg.alt=T('save'); ksTip.textContent=T('ksTip'); ksClose.textContent=T('close'); ksEl.hidden=false; return; }
+    cv.toBlob(function(b){ if(!b) return;   /* Android / desktop: straight to Downloads, no share sheet */
+      var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); },'image/png');
   });
+  /* iPhone/iPad can't save to Photos from a page without a sheet, and in-app browsers often block downloads: show the image to long-press instead */
+  var VIEW_TO_SAVE=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps/i.test(navigator.userAgent);
+  var ksEl=document.getElementById('ks'), ksImg=document.getElementById('ksImg'), ksTip=document.getElementById('ksTip'), ksClose=document.getElementById('ksClose');
+  function closeKs(){ ksEl.hidden=true; ksImg.removeAttribute('src'); saveBtn.focus(); }
+  ksClose.addEventListener('click',closeKs);
+  ksEl.addEventListener('click',function(e){ if(e.target===ksEl) closeKs(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ksEl.hidden) closeKs(); });
 
   document.getElementById('cardForm').addEventListener('submit',function(e){
     e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
@@ -922,11 +927,11 @@ function start(){
 
   /* ---------- language ---------- */
   var pvTxt=document.getElementById('pvTxt'), pvBack=document.getElementById('pvBack'), privEl=document.getElementById('f-priv');
-  var langBtn=document.getElementById('lang'), fineEl=document.querySelector('.letter .fine');
+  var langBtn=document.getElementById('lang');
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
-    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh'); fineEl.textContent=T('fine');
+    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
     document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T(EXTERNAL&&navigator.share?'share':'copy');
     if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(card.from?T('lockFrom')(card.from):T('lock')); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
@@ -961,7 +966,7 @@ function start(){
   /* ---------- loop ---------- */
   var garP=2, barN=0;
   var grownHide=0;
-  var revOn=false, revT=0, revScale=1, REV_TOTAL=8.6, calmK=0, firstBell=false;
+  var revOn=false, revT=0, revScale=1, REV_TOTAL=6.6, calmK=0, firstBell=false;
   var t0=performance.now(), last=t0, time=0, building=true, buildDur=2.8, starLit=0.25;
   function ignite(){ starLit=1; starKick=1.7; v3.copy(star.position); pulseAt(v3); arp([79,84,88,91],0.1,0.07); grownEl.textContent=countsText(); if(!locked) demoLeft=Math.min(chars.length,22); decodeIdx=0; decodeAt=time+0.9; }
   function frame(now){
@@ -979,7 +984,7 @@ function start(){
       if(revT>=REV_TOTAL){ revOn=false; uni.uRevOn.value=0; uni.uMorph.value=1; finishReveal(); } }
     else if(building){ grownHide=time+3.2; if(!grownEl.classList.contains('show')) grownEl.classList.add('show'); uni.uMorph.value=Math.max(0,uni.uMorph.value-dt/buildDur); var cp=countsText(1-uni.uMorph.value); if(grownEl.textContent!==cp) grownEl.textContent=cp;
       if(uni.uMorph.value<=0){ building=false; ignite(); } }
-    else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*2.2);
+    else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*1.1);
     uni.uBuild.value=building?1:0;
     starLit+=(((building||mode===1||pending===1)?0.25:1)-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15+0.85*starLit;
     calmK+=(((mode===1||pending===1)?1:0)-calmK)*Math.min(1,dt*1.6); uni.uCalm.value=calmK;
@@ -1010,9 +1015,9 @@ function start(){
     if(cueOn){ star.getWorldPosition(pv); pv.project(camera); cueEl.style.transform='translate('+((pv.x+1)/2*W).toFixed(1)+'px,'+((1-pv.y)/2*Hh).toFixed(1)+'px)';  }
     cueEl.style.opacity=cueOn?1:0;
     var tOp=layoutKind===1?Math.max(0,Math.min(1,(uni.uMorph.value-0.9)/0.09)):0;
-    glowMat.uniforms.uFirstOn.value=revOn?Math.max(0,Math.min(1,(revT-4.3)/0.7)):0;
-    uni.uTextDim.value+=(tOp-uni.uTextDim.value)*Math.min(1,dt*3);
-    if(tOp>0.5) textReveal=Math.min(1,textReveal+dt/1.15); else if(uni.uTextDim.value<0.03) textReveal=0;
+    glowMat.uniforms.uFirstOn.value=0;
+    uni.uTextDim.value+=(tOp-uni.uTextDim.value)*Math.min(1,dt*1.5);
+    if(tOp>0.5) textReveal=Math.min(1,textReveal+dt/2.0); else if(uni.uTextDim.value<0.03) textReveal=0;
     glowMat.uniforms.uOp.value=uni.uTextDim.value; glowMat.uniforms.uReveal.value=textReveal; glowMesh.visible=uni.uTextDim.value>0.004||glowMat.uniforms.uFirstOn.value>0.004;
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);

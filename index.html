@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Binary Christmas Tree</title>
@@ -28,6 +28,11 @@
 *{box-sizing:border-box}
 html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none}
+/* keepsake viewer (iPhone / in-app browsers): the page can't write to Photos, so the image is shown to long-press */
+#ks{position:fixed;inset:0;z-index:60;background:rgba(3,5,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+#ks[hidden]{display:none}
+#ksImg{max-width:100%;max-height:74vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#ksTip{margin:0;color:var(--acc);font:400 13px/1.5 var(--mono);text-align:center}
 input{-webkit-user-select:text;user-select:text}
 button{touch-action:manipulation}
 html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--mono);-webkit-font-smoothing:antialiased}
@@ -131,15 +136,18 @@ body.opened #fromLine{opacity:1;transform:none}
 .cta{background:transparent;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc);font:400 12px/1 var(--mono);letter-spacing:.08em;
   padding:10px 18px;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
 .cta:hover,.cta.solid{background:var(--acc);color:#0a0f0c}
+.cta.solid{font-weight:700;padding:13px 26px;box-shadow:0 0 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+.cta.solid:hover{filter:brightness(1.08)}
 .cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 body.locked #more,body.locked #moreBtn,body.locked #sendBtn,body.locked #saveBtn{display:none}
 #more{display:flex;flex-direction:column;align-items:center;gap:10px}
 #moreBtn{height:30px;padding:0 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);font:400 10.5px/1 var(--mono);letter-spacing:.12em;cursor:pointer;opacity:.75}
 #moreBtn[aria-expanded="true"]{opacity:1;color:var(--acc);border-color:var(--acc)}
 #snd{margin-left:0!important}
-.lnk{background:transparent;border:0;color:var(--dim);font:400 11.5px/1 var(--mono);letter-spacing:.06em;cursor:pointer;padding:8px 6px;text-decoration:underline;text-underline-offset:4px}
-.lnk:hover{color:var(--ink)}
-#grown{font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
+.lnk{background:transparent;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);color:var(--ink);font:400 12px/1 var(--mono);letter-spacing:.08em;cursor:pointer;padding:10px 18px;border-radius:999px;transition:background .3s}
+.lnk:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.lnk:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#grown{display:none;font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
 h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s}
 h1.long{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 0 3px rgba(0,0,0,.8)}
 h1.kr{font-style:normal;font-family:"Gowun Batang","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.02em;line-height:1.3;font-size:clamp(26px,7vw,48px)}
@@ -217,7 +225,7 @@ body.flat #cue{display:none!important}
   <div id="grown"></div>
   <div id="fromLine" class="tofrom"></div>
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
-  <button id="sendBtn" class="cta" type="button">메시지를 숨겨서 트리 보내기 →</button>
+  <button id="sendBtn" class="cta solid" type="button">트리 보내기 →</button>
   <button id="openBtn" class="cta solid" type="button">★ 메시지 열어보기</button>
   <button id="saveBtn" class="lnk" type="button" hidden>이미지로 간직하기</button>
 </div>
@@ -227,6 +235,7 @@ body.flat #cue{display:none!important}
 <div id="lift" aria-hidden="true"></div>
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
+<div id="ks" hidden role="dialog" aria-modal="true"><img id="ksImg" alt=""><p id="ksTip"></p><button id="ksClose" class="lnk" type="button">닫기</button></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="트리 보내기">
   <form class="letter" id="cardForm" action="#">
     <div class="ln"><label class="k" for="f-to">TO</label><input id="f-to" type="text" maxlength="12" autocomplete="off" enterkeyhint="next" placeholder="받는 사람"></div>
@@ -242,7 +251,6 @@ body.flat #cue{display:none!important}
       </div>
       <span id="f-count">0 / 120</span>
     </div>
-    <p class="fine">문장에 따라 트리와 별의 모양이 달라져요. 줄을 바꾸면 그대로 새겨지고, 받는 사람은 별을 눌러야 읽을 수 있어요.</p>
     <p class="fine priv" id="f-priv">링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.</p>
     <div id="linkBox" hidden>
       <input id="f-link" type="text" readonly aria-label="카드 링크">
