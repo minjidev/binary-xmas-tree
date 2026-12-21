@@ -394,6 +394,13 @@ function start(){
     return out.slice(0,12);
   }
   var chars=[],charBits=[],decodeIdx=0,decodeAt=0, decodeEl=document.getElementById('decode');
+  /* while the message is shown as text on a phone, To sits just above it and From just below (textBox, set in buildText);
+     back when the tree returns. snap: the block under them has just changed height, so re-aim without a second glide */
+  var textBox=null;
+  function placeToFrom(on,snap){ var els=[toLine,fromLine], bt=bottomEl.getBoundingClientRect().top;
+    for(var i=0;i<2;i++){ var el=els[i], v='';
+      if(on&&textBox&&el.textContent) v='0 '+Math.round(i?textBox.bottom+18-bt-el.offsetTop:textBox.top-18-bt-el.offsetTop-el.offsetHeight)+'px';
+      if(snap){ el.style.transition='none'; el.style.translate=v; el.getBoundingClientRect(); el.style.transition=''; } else el.style.translate=v; } }
   function setMessage(str,defer){
     var text=plainOf(str);
     var enc=new TextEncoder(), bits=[]; chars=[]; charBits=[];
@@ -461,8 +468,21 @@ function start(){
   function buildText(){
     var R=textRaster(), cw=R.cw, chh=R.chh, pts=R.pts, n=R.n, textYs=R.textYs, fpts=[];
     if(!n) return false;
+    if(W<Hh&&!flat) layoutCam(true);      /* the pixel placement below needs the camera's aim for the block as it is now; it is then held (see layoutCam) */
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
     var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; cy=-0.18;
+    /* Phones: the message, with To above and From below it, sits as one group in the middle of the space between the
+       header and the buttons, whatever the screen height (it used to hang at the tree's centre with a gap under it).
+       Pixels <-> world y on the text's plane, through the camera as the frame loop will aim it (tilt 0.1, looking at lookYT);
+       the extent is the ink's (first and last painted rows), not the line boxes'; too tall for the space: shrink. */
+    textBox=null;
+    if(W<Hh&&!flat){ var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc, tH=toLine.offsetHeight, fH=fromLine.offsetHeight, sbR=sendBtn.getBoundingClientRect(),
+        topE=Math.min(Hh*0.13,62)+(previewing?36:0)+(tH?tH+18:8), botE=(sbR.height?sbR.top:bottomEl.getBoundingClientRect().top)-(fH?fH+28:18),
+        up=(chh/2-pts[1])/cw, dn=(pts[n*2-1]-chh/2)/cw, fit=Math.max(60,botE-topE)/((up+dn)*TW*Hh/(2*dist*tnT));
+      if(fit<1) TW*=fit;
+      var tPx=topE+Math.max(0,botE-topE-(up+dn)*TW*Hh/(2*dist*tnT))/2, kT=tnT*(1-2*tPx/Hh), yb;
+      cy=yc+zc*(aL+kT*zc)/(zc-kT*aL)-up*TW; yb=cy-dn*TW;
+      textBox={top:tPx,bottom:Hh/2*(1-zc*(yb-lookYT)/(((yb-yc)*aL+zc*zc)*tnT))}; }
     var f0=0; while(f0<chars.length-1&&!/\S/.test(chars[f0])) f0++; var ls=charBits[f0][0], ll=charBits[f0][1], rowSp=Math.min(0.13,vis*0.78/(ll+Math.floor(ll/8)*0.4)), rowW=(ll-1+Math.floor((ll-1)/8)*0.4)*rowSp;
     for(var q=0;q<N;q++){ bit2[q]=-1; aux[q*2]=0; aux[q*2+1]=0; var kd=rnd[q*4+3]; if(kd>2.5) continue;
       if(kd>1.5||rnd[q*4+1]<0.001){ sca[q*3]=posT[q*3]; sca[q*3+1]=posT[q*3+1]; sca[q*3+2]=posT[q*3+2]; continue; }
@@ -478,7 +498,7 @@ function start(){
       sca[id*3]=(sx+Math.random()-0.5-cw/2)/cw*TW; sca[id*3+1]=cy-(sy+Math.random()-0.5-chh/2)/cw*TW; sca[id*3+2]=(Math.random()-0.5)*0.05; }
     midAttr.needsUpdate=true; auxAttr.needsUpdate=true;
     scaAttr.needsUpdate=true; bit2Attr.needsUpdate=true; layoutKind=1;
-    paintSharp(R); glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); return true;
+    paintSharp(R); glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); if(readingOn) placeToFrom(true); return true;
   }
 
   /* the readable layer: crisp lettering with a warm halo, lit left to right once the bits have settled, with the bits glittering on top */
@@ -687,15 +707,17 @@ function start(){
   /* ---------- sizing ---------- */
   var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
   function resize(){
-    W=window.innerWidth||1; Hh=window.innerHeight||1; var dpr=Math.max(0.75,Math.min(window.devicePixelRatio||1,2)*dprScale);
+    var ow=W, oh=Hh; W=window.innerWidth||1; Hh=window.innerHeight||1; var dpr=Math.max(0.75,Math.min(window.devicePixelRatio||1,2)*dprScale);
     renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false);
     camera.aspect=W/Hh; camera.updateProjectionMatrix();
     uni.uAspect.value=W/Hh; uni.uPx.value=Hh*dpr*0.5/Math.tan(camera.fov*Math.PI/360);
     layoutCam(true);
+    if(mode===1&&(textBox||W<Hh)&&(W!==ow||Hh!==oh)) buildText();      /* the text was placed in pixels: place it again for the new screen */
   }
   var toLineEl=document.getElementById('toLine');
   var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, bottomEl=document.querySelector('.bottom');
-  function layoutCam(){
+  function layoutCam(force){
+    if(!force&&mode===1&&textBox) return;      /* a phone showing the message: the text was placed for this aim, so keep it until the tree returns or the screen changes */
     var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.min(Hh*0.27,110):Math.min(Hh*0.13,62))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?34:-10)), freeH=Math.max(120,Hh-topPx-botPx);
     var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.98*Hh/(freeH*2*tn),3.15/(0.95*2*tn*(W/Hh)));
     baseDistT=d; lookYT=0.02+((topPx+freeH/2)-Hh/2)*(2*d*tn)/Hh;
@@ -813,7 +835,7 @@ function start(){
     renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?'send':'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
     v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
   }
-  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); if(card) document.body.classList.add('opened'); renderTitle(); }
+  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); placeToFrom(readingOn,true); if(card) document.body.classList.add('opened'); }      /* 'opened' last: From's fade-in starts from where it now sits */
   function endCard(){ card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
   function setMsgLive(v){ input.value=v; state.msg=v; setMessage(v); if(mode===1){ buildText(); reassembleAt=uni.uTime.value+6.5; } }
   function cardData(){ return {to:fTo.value,from:fFrom.value,msg:Card.clean(fMsg.value,true).trim()?fMsg.value:DEFAULT_MSG,theme:state.theme}; }
@@ -1058,7 +1080,7 @@ function start(){
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);
     if(!building&&time>grownHide&&grownEl.classList.contains('show')) grownEl.classList.remove('show');
-    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); }
+    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); if(!readingOn&&textBox) layoutCam(); placeToFrom(readingOn); }
     tickBackdrop(time);
     tickCountdown(); tickTips(time);
     if(!glLost) renderer.render(scene,camera);

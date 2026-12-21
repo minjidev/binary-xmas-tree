@@ -131,7 +131,9 @@ h1{margin:0;font:italic 400 clamp(38px,8.5vw,68px)/1 "Instrument Serif",Georgia,
 .tofrom{font:400 13px/1.2 var(--mono);letter-spacing:.2em;color:var(--acc);text-align:center;min-height:0;pointer-events:none;padding:5px 14px;border-radius:999px;
   background:radial-gradient(closest-side,rgba(4,7,10,.92),rgba(4,7,10,.75) 70%,rgba(4,7,10,0));text-shadow:0 0 6px #04070a,0 0 2px #04070a}
 .tofrom:empty{display:none}
-#fromLine{opacity:0;transform:translateY(6px);transition:opacity 1.2s .6s,transform 1.2s .6s}
+#toLine{transition:translate .9s ease}
+body.revealing #toLine{transition-delay:4.6s}      /* go up as the letters gather, not ahead of them */
+#fromLine{opacity:0;transform:translateY(6px);transition:opacity 1.2s .6s,transform 1.2s .6s,translate .9s ease}
 body.opened #fromLine{opacity:1;transform:none}
 .cta{background:transparent;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc);font:400 12px/1 var(--mono);letter-spacing:.08em;
   padding:10px 18px;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
