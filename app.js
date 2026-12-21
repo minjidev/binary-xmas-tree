@@ -6,13 +6,13 @@ var STR={
   ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'글자를 눌러보세요',
       lockFrom:function(f){return '★ 별을 눌러 '+f+'님이 숨겨둔 메시지를 열어보세요';},lock:'★ 별을 눌러 숨겨진 메시지를 열어보세요',
       send:'트리 보내기 →',reply:'나도 트리 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
-      pv:'받는 사람 화면 미리보기 중',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
+      pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
       close:'닫기',preview:'미리보기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
   en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter',
       lockFrom:function(f){return '★ Tap the star to open '+f+'’s hidden message';},lock:'★ Tap the star to open the hidden message',
       send:'Send a tree →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
-      pv:'Previewing what they will see',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
+      pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
       close:'Close',preview:'Preview',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
 };
@@ -871,12 +871,17 @@ function start(){
   saveBtn.addEventListener('click',function(){
     if(glLost) return;
     var cv; try{ cv=makeKeepsake(); }catch(e){ return; }
-    cv.toBlob(function(b){ if(!b) return;
-      function dl(){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); }
-      try{ var f=new File([b],'binary-tree.png',{type:'image/png'});
-        if(MOBILE&&navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(function(err){ if(!err||err.name!=='AbortError') dl(); }); return; } }catch(e){}
-      dl(); },'image/png');
+    if(VIEW_TO_SAVE){ ksImg.src=cv.toDataURL('image/png'); ksImg.alt=T('save'); ksTip.textContent=T('ksTip'); ksClose.textContent=T('close'); ksEl.hidden=false; return; }
+    cv.toBlob(function(b){ if(!b) return;   /* Android / desktop: straight to Downloads, no share sheet */
+      var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); },'image/png');
   });
+  /* iPhone/iPad can't save to Photos from a page without a sheet, and in-app browsers often block downloads: show the image to long-press instead */
+  var VIEW_TO_SAVE=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps/i.test(navigator.userAgent);
+  var ksEl=document.getElementById('ks'), ksImg=document.getElementById('ksImg'), ksTip=document.getElementById('ksTip'), ksClose=document.getElementById('ksClose');
+  function closeKs(){ ksEl.hidden=true; ksImg.removeAttribute('src'); saveBtn.focus(); }
+  ksClose.addEventListener('click',closeKs);
+  ksEl.addEventListener('click',function(e){ if(e.target===ksEl) closeKs(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ksEl.hidden) closeKs(); });
 
   document.getElementById('cardForm').addEventListener('submit',function(e){
     e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
