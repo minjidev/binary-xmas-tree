@@ -2,7 +2,7 @@
    Pure functions, no DOM. Loaded by the page as a classic script and by tests/card.test.js through require(). */
 (function(root){
 'use strict';
-var MAXLEN=120, NAMELEN=12;
+var MAXLEN=120, NAMELEN=20;   /* raising a limit keeps every old link valid; lowering one would break them */
 var THEME_KEYS=['evergreen','candle','crimson','ember'];      /* the index is stored in links: keep the order */
 var SEP='\u001f';
 var MAX_BYTES=(NAMELEN*2+MAXLEN)*4+4;                          /* worst case: every code point is 4 bytes, 3 separators, 1 theme digit */
