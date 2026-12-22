@@ -80,7 +80,7 @@ html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);col
 body.lv #lvBtn .i-tree2{display:block}
 body.lv #lvBtn{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 #lvBtn{display:none}
-body.opened:not(.lite) #lvBtn{display:grid}
+body.opened:not(.lite) #lvBtn,body.mine:not(.lite) #lvBtn{display:grid}
 body.lite #setBtn{display:none}
 .anc{position:relative;display:inline-flex}
 #lvTip{position:absolute;left:0;top:46px;white-space:nowrap;pointer-events:none;font:400 12.5px/1 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;color:var(--acc);letter-spacing:.04em;text-transform:none;padding:8px 12px;border-radius:999px;background:rgba(4,7,10,.9);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
@@ -175,7 +175,7 @@ body.locked #more,body.locked #moreBtn,body.locked #sendBtn,body.locked #saveBtn
 #sendBtn,#openBtn{font-family:"Diphylleia",serif;font-weight:400;font-size:16.5px;letter-spacing:.02em;-webkit-text-stroke:.35px currentColor}   /* Diphylleia has one weight: a hairline stroke, not synthetic bold */
 #grown{display:none;font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-align:center;pointer-events:none;text-transform:uppercase}
 h1{max-width:min(90vw,760px);padding:0 .14em .06em;text-wrap:balance;transition:opacity .6s}
-body.opened:not(.lite) #title,.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}   /* hidden on screen, still the page heading for screen readers */
+body.opened:not(.lite) #title,body.mine:not(.lite) #title,.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}   /* hidden on screen, still the page heading for screen readers */
 /* after opening: From and To sit under the header (From first), the bottom keeps the one button.
    The letter is read in place over the dimmed tree (#lvBtn in the header) */
 body.opened:not(.lite) .bottom>.tofrom{--nt:calc(max(18px,env(safe-area-inset-top) + 10px) + 54px);position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -195,7 +195,8 @@ body.lv #letterView{visibility:visible;opacity:1;transition:opacity .9s;pointer-
 #stage{transition:opacity .9s}
 #fly{transition:opacity .9s}
 body.lv #stage{opacity:.1}
-body.lv #fly{opacity:0}   /* the flying bits are DOM, above the canvas: they would poke through the letter */
+body.lv #fly{opacity:0}
+body.lv #hint,body.lv #cue{opacity:0;visibility:hidden}   /* reading the letter: no "tap the star" over it */   /* the flying bits are DOM, above the canvas: they would poke through the letter */
 body.lv .bottom>.tofrom{visibility:hidden}
 /* one size whatever the length: a long message scrolls inside the title instead of shrinking */
 h1{max-height:min(26vh,220px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
