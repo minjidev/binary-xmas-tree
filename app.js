@@ -6,12 +6,12 @@ var STR={
   ko:{touch:'소리를 켜고 화면을 터치해 보세요 ♪',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
       send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
+      close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사 완료 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',toNeed:'적어 주세요',fromNeed:'적어 주세요',other:'EN'},
   en:{touch:'Sound on, then tap anywhere ♪',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
+      close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',toNeed:'Required',fromNeed:'Required',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
@@ -999,11 +999,14 @@ function start(){
     function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
   }
-  /* Where the system share sheet exists the sheet's send button opens it with the link alone: the link preview already carries
-     the words, and the sender adds their own. Closing the sheet does nothing; any other failure falls back to copying. */
+  /* Where the system share sheet exists the send button opens it with the link alone: the link preview already carries the words.
+     The page cannot know what was picked in the sheet (a chat, "copy", or nothing), so it never says "sent". The link is also
+     put on the clipboard in the same tap, and the button reports only that, and only when it worked. */
   function shareCard(btn,label){
-    var name=cardName(); if(!name) return;
-    try{ navigator.share({url:SHARE_BASE+'#'+name}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); btn.textContent=T('sent'); setTimeout(function(){ btn.textContent=label(); },2200); },function(e){ if(!e||e.name!=='AbortError') copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
+    var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name, copied=null;
+    try{ copied=navigator.clipboard.writeText(url).then(function(){ return true; },function(){ return false; }); }catch(x){}
+    function closed(){ if(copied) copied.then(function(ok){ if(!ok) return; btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }); }
+    try{ navigator.share({url:url}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); closed(); },function(e){ if(e&&e.name==='AbortError') closed(); else copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
   }
   /* preview exactly what the recipient will see */
   var pvBtn=document.getElementById('pvBtn');
