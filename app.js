@@ -418,7 +418,10 @@ function start(){
   /* ---------- bits → letters ---------- */
   var textOn=false;
   var LETTER_FONT='"Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif';
-  function warmFont(text){ if(!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Diphylleia"',text).then(function(){ fontGen++; if(mode===1&&!revOn) buildText(); else schedulePrewarm(); },function(){}); }catch(e){} }
+  /* The font comes in slices, so new characters can bring in a new one. One that lands while the letter is forming is applied
+     when it has settled: otherwise the letter would stay in the fallback face. */
+  var fontLate=false;
+  function warmFont(text){ if(!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Diphylleia"',text).then(function(){ fontGen++; if(typeof fitTitleScroll==='function') fitTitleScroll(); if(mode===1&&revOn) fontLate=true; else if(mode===1) buildText(); else schedulePrewarm(); },function(){}); }catch(e){} }
   /* The costly half of buildText (laying out the lines, rasterising them, reading the pixels back) depends only on the
      message, the orientation and which fonts are loaded, so it is cached and done ahead of time, not on the star tap.
      The read-back canvas is created with willReadFrequently: a GPU canvas stalls on getImageData, badly so on phones. */
@@ -602,7 +605,7 @@ function start(){
   function enterMode(m){
     if(m===0){ mode=0; return; }
     if(m!==1||!buildText()){ mode=0; markMode(0); return; }
-    building=false; demoLeft=0; titleHi(-1); uni.uHiChar.value=-9; revOn=true; revT=0; firstBell=false; revScale=revealHold?1:1.7; uni.uRevOn.value=1; uni.uRevT.value=0;
+    building=false; demoLeft=0; titleHi(-1); uni.uHiChar.value=-9; revOn=true; revT=0; fontLate=false; firstBell=false; revScale=revealHold?1:1.7; uni.uRevOn.value=1; uni.uRevT.value=0;
     uni.uText.value=1; morphT=1; mode=m; tiltT=0.1; reassembleAt=m===1?uni.uTime.value+REV_TOTAL/revScale+(revealHold?Math.min(7,3.5+chars.length*0.04):Math.min(12,5.5+chars.length*0.07)):0; revealHold=false; decodeIdx=0; decodeAt=uni.uTime.value+1.6;
     arp([72,79,84],0.24,0.07);
   }
@@ -1105,7 +1108,7 @@ function start(){
     if(pending!==null&&uni.uMorph.value<0.04){ var pm=pending; pending=null; enterMode(pm); }
     if(revOn){ revT+=dt*revScale; uni.uRevT.value=revT; uni.uMorph.value=Math.min(0.995,revT/REV_TOTAL);
       if(!firstBell&&revT>4.4){ firstBell=true; if(actx&&musicOn) bell(84,actx.currentTime+0.01,0.09,2.2); }
-      if(revT>=REV_TOTAL){ revOn=false; uni.uRevOn.value=0; uni.uMorph.value=1; finishReveal(); } }
+      if(revT>=REV_TOTAL){ revOn=false; uni.uRevOn.value=0; uni.uMorph.value=1; finishReveal(); if(fontLate){ fontLate=false; buildText(); } } }
     else if(building){ grownHide=time+3.2; if(!grownEl.classList.contains('show')) grownEl.classList.add('show'); uni.uMorph.value=Math.max(0,uni.uMorph.value-dt/buildDur); var cp=countsText(1-uni.uMorph.value); if(grownEl.textContent!==cp) grownEl.textContent=cp;
       if(uni.uMorph.value<=0){ building=false; ignite(); } }
     else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*1.1);

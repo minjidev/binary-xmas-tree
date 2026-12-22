@@ -47,7 +47,7 @@ index.html            마크업, CSS, CSP 메타
 card.js               링크 인코딩과 검증 (DOM 없음, 테스트 대상)
 app.js                트리, 셰이더, 인터랙션, 소리, 작성 화면, GA
 vendor/three.min.js   three.js 0.128.0 (SRI로 고정)
-fonts/                Gowun Batang · Instrument Serif · JetBrains Mono
+fonts/                Diphylleia · Instrument Serif · JetBrains Mono
 og.png                링크 미리보기 이미지 (1200×630)
 tests/card.test.js    링크 검증 테스트 (node)
 SECURITY.md           보안·개인정보 메모
@@ -84,5 +84,5 @@ https://…/#b-<base64url( to ␟ from ␟ msg ␟ themeIndex )>
 | | 라이선스 |
 |---|---|
 | [three.js](https://threejs.org) 0.128.0 | MIT (`vendor/LICENSE-three.txt`) |
-| Gowun Batang, Instrument Serif, JetBrains Mono | SIL OFL 1.1 (`fonts/OFL-*.txt`) |
+| Diphylleia, Instrument Serif, JetBrains Mono | SIL OFL 1.1 (`fonts/OFL-*.txt`) |
 | 캐럴: Silent Night, We Wish You a Merry Christmas, Jingle Bells | 퍼블릭 도메인 선율을 코드로 연주 |

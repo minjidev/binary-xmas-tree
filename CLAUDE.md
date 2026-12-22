@@ -21,7 +21,7 @@ Deploy: pushing to `main` runs `.github/workflows/pages.yml`, which stamps `app.
 - **For every change, say what it was meant to fix and what got better.** One line each is enough.
 - **Keep the look.** Digits should read as light, not as data. Do not add features for their own sake; visual quality comes first.
 - Motion should be soft and gentle. Sounds must never fight the background carol.
-- Korean text is set like a letter: upright myeongjo (Gowun Batang), regular weight, airy line height, warm ivory. **Never italic for Hangul.**
+- Korean text is set like a letter: upright serif (Diphylleia, falling back to a myeongjo), regular weight, airy line height, warm ivory. **Never italic for Hangul.**
 - Say plainly what you could not verify. Headless results are not proof of how it looks on a real GPU or a phone.
 
 ## Files
@@ -32,7 +32,7 @@ Deploy: pushing to `main` runs `.github/workflows/pages.yml`, which stamps `app.
 | `card.js` | Link codec and every check on untrusted input. Pure, no DOM. Exposes `Card` in the page and `module.exports` in node. |
 | `app.js` | Everything else, one IIFE: strings (`STR`), GA (`track`), `THEMES`, `flatTree()` (2D tree painter), `liteMode()` (read-only page if three.js fails to load), `start()` (the app). |
 | `vendor/three.min.js` | three.js r128, pinned by `integrity` in `index.html`. |
-| `fonts/` | Self-hosted woff2 + `fonts.css`. Gowun Batang is ~90 unicode-range slices. |
+| `fonts/` | Self-hosted woff2 + `fonts.css`. Diphylleia is ~90 unicode-range woff2 slices from `@fontsource/diphylleia` plus `diphylleia-extra` (symbols and combining marks the package leaves out). Text drawn on a canvas must go through `warmFont(text)` first, so its slices are loaded. |
 | `tests/` | `card.test.js` (node). There are no browser tests. |
 | `.github/workflows/pages.yml` | Pages deploy with the `?v=` stamp. |
 
