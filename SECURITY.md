@@ -17,7 +17,7 @@
 | `card.js` | 링크 인코딩/검증 (DOM 없음) |
 | `app.js` | 트리, 인터랙션, GA(`GA_ID`) |
 | `vendor/three.min.js` | three.js 0.128.0, `integrity` 고정 |
-| `fonts/` | Gowun Batang·Instrument Serif·JetBrains Mono (OFL) |
+| `fonts/` | Diphylleia·Instrument Serif·JetBrains Mono (OFL) |
 
 three.js를 바꾸면 해시도 바꿔야 합니다:
 `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`
