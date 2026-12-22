@@ -556,11 +556,11 @@ function start(){
      Each letter is its own flight, so tapping another one never strands the first. */
   var letterTapped=false, soloAt=0;
   /* until someone taps a letter, one sets off on its own every so often: the invitation is the thing itself */
-  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced||!titleEl.getClientRects().length) { soloAt=Math.max(soloAt,time+2.5); return; }
+  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced||titleEl.offsetWidth<2) { soloAt=Math.max(soloAt,time+2.5); return; }
     if(time<soloAt) return; soloAt=time+7.5; var live=[]; for(var a=0;a<titleSpans.length;a++) if(titleSpans[a]) live.push(a); if(!live.length) return;
     var ix=live[Math.floor(Math.random()*live.length)]; startFly(ix); if(actx&&musicOn) bell(charNote(chars[ix]).m,actx.currentTime+0.01,0.035,1.4); }
   function startFly(ix){
-    var sp=titleSpans[ix]; if(!sp||!sp.getClientRects().length) return;      /* a hidden title (opened card) has no box: bits would fly in from the corner */
+    var sp=titleSpans[ix]; if(!sp||titleEl.offsetWidth<2) return;      /* a hidden title (opened card, screen-reader only) has no real box: bits would fly in from the corner */
     for(var a=0;a<flights.length;a++) if(flights[a].ix===ix) return;          /* already out: let it finish */
     var r=sp.getBoundingClientRect(), cb=charBits[ix], n=Math.min(cb[1],32), parts=[];
     for(var q=0;q<n;q++){ var el=document.createElement('b'); el.textContent=msgBits[cb[0]+Math.floor(q*cb[1]/n)]; flyEl.appendChild(el);
@@ -853,7 +853,7 @@ function start(){
   function endCard(){ setView(0); camHold=false; card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
   /* after opening: tree or letter. The letter is read in place over the dimmed tree, never drawn a second time */
   var lvBtn=document.getElementById('lvBtn'), letterView=document.getElementById('letterView');
-  function lvLabel(){ var on=document.body.classList.contains('lv'); lvBtn.setAttribute('aria-pressed',String(on)); lvBtn.setAttribute('aria-label',T(on?'lvTree':'lvOpen')); lvBtn.title=T(on?'lvTree':'lvOpen'); }
+  function lvLabel(){ var on=document.body.classList.contains('lv'); lvBtn.setAttribute('aria-label',T(on?'lvTree':'lvOpen')); lvBtn.title=T(on?'lvTree':'lvOpen'); }
   function setView(v){
     if(v){ letterView.style.bottom=Math.round(Hh-bottomEl.getBoundingClientRect().top+8)+'px'; document.getElementById('lvTo').textContent=toLine.textContent; document.getElementById('lvFrom').textContent=fromLine.textContent; document.getElementById('lvText').textContent=state.msg; }
     document.body.classList.toggle('lv',!!v);
@@ -909,8 +909,9 @@ function start(){
   fTo.addEventListener('input',refreshLink); fFrom.addEventListener('input',refreshLink);
   /* both names need at least one visible character before a card can be previewed or sent */
   function nameOk(el){ return /[^\s\u200b-\u200d\u2060\u00ad\u034f\u115f\u1160\u3164\ufe0f]/.test(Card.clean(el.value,false)); }
+  var fNeed=document.getElementById('f-need');   /* the same hint, spoken: a placeholder alone is not always read out */
   function needNames(){ var miss=null; [[fTo,'toNeed','toPh'],[fFrom,'fromNeed','fromPh']].forEach(function(a){ var ok=nameOk(a[0]); a[0].setAttribute('aria-invalid',ok?'false':'true'); a[0].placeholder=T(ok?a[2]:a[1]); if(!ok){ a[0].value=''; if(!miss) miss=a[0]; } });
-    if(miss){ try{ miss.focus(); }catch(e){} return true; } return false; }
+    fNeed.textContent=miss?(miss===fTo?'TO':'FROM')+': '+T('toNeed'):''; if(miss){ try{ miss.focus(); }catch(e){} return true; } return false; }
   [[fTo,'toPh'],[fFrom,'fromPh']].forEach(function(a){ a[0].addEventListener('input',function(){ if(a[0].getAttribute('aria-invalid')==='true'&&nameOk(a[0])){ a[0].setAttribute('aria-invalid','false'); a[0].placeholder=T(a[1]); } }); });
   fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fMsg.focus(); } });
   fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fFrom.blur(); } });
@@ -950,7 +951,7 @@ function start(){
   saveBtn.addEventListener('click',function(){
     if(glLost) return;
     var cv; try{ cv=makeKeepsake(); }catch(e){ return; }
-    if(VIEW_TO_SAVE){ ksImg.src=cv.toDataURL('image/png'); ksImg.alt=T('save'); ksTip.textContent=T('ksTip'); ksClose.textContent=T('close'); ksEl.hidden=false; return; }
+    if(VIEW_TO_SAVE){ ksImg.src=cv.toDataURL('image/png'); ksImg.alt=T('save'); ksEl.setAttribute('aria-label',T('save')); ksTip.textContent=T('ksTip'); ksClose.textContent=T('close'); ksEl.hidden=false; return; }
     cv.toBlob(function(b){ if(!b) return;   /* Android / desktop: straight to Downloads, no share sheet */
       var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='binary-tree.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); },'image/png');
   });
