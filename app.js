@@ -701,6 +701,9 @@ function start(){
      icons and the settings menu included (opening settings first used to leave it off, with the switch reading OFF). */
   ['pointerup','click','touchend','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(ev==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return; firstGesture(); if(musicOn) resumeAudio(); },true); });
   sndBtn.addEventListener('click',function(){ autoTried=true; setMusic(!musicOn); });
+  /* Try to play from the moment the page opens. Most browsers (every phone) hold sound back until the first tap, and then the
+     context just waits, suspended, and the handlers above start it on that tap; where the browser allows it, the carol is already playing. */
+  try{ setMusic(true); }catch(e){}
   var PENT=[72,74,76,79,81,84,86,88,91,93,96];
   function ring(h,vel){ if(!actx||!musicOn) return; var ix=Math.max(0,Math.min(PENT.length-1,Math.floor(h*PENT.length))); bell(PENT[ix],actx.currentTime+0.01,vel||0.22,2.4); }
   function charNote(ch){ var b=new TextEncoder().encode(ch), sum=0; for(var x=0;x<b.length;x++) sum+=b[x]; return {m:PENT[sum%PENT.length],long:((sum>>1)&1)===0}; }
