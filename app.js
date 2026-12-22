@@ -468,18 +468,19 @@ function start(){
   function buildText(){
     var R=textRaster(), cw=R.cw, chh=R.chh, pts=R.pts, n=R.n, textYs=R.textYs, fpts=[];
     if(!n) return false;
-    if(W<Hh&&!flat) layoutCam(true);      /* the pixel placement below needs the camera's aim for the block as it is now; it is then held (see layoutCam) */
+    var fitPx=!flat&&(W<Hh||(card&&Hh<500));      /* phones, turned sideways too: placed to the pixel between From / To and the button */
+    if(fitPx) layoutCam(true);      /* the pixel placement below needs the camera's aim for the block as it is now; it is then held (see layoutCam) */
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
     /* The letter is set at a reading size, not blown up to fill the screen: a short message used to come out several
        times larger than a long one. capPx is the tallest the type may be on screen, in CSS px; long messages still shrink to fit. */
     var capPx=(W<Hh&&!flat)?R.tpx:Math.max(24,Math.min(W*0.075,40)), capTW=capPx*cw/R.fs*(2*dist*Math.tan(camera.fov*Math.PI/360))/Hh;
-    if(W>=Hh||flat){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; TW=Math.min(TW,capTW); cy=-0.18; }
+    if(!fitPx){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; TW=Math.min(TW,capTW); cy=-0.18; }
     /* Fit the painted letters, not the transparent canvas around them, into the space above the bottom card. */
     textBox=null;
-    if(W<Hh&&!flat){ var minX=cw,maxX=0; for(var px=0;px<pts.length;px+=2){ minX=Math.min(minX,pts[px]); maxX=Math.max(maxX,pts[px]); }
+    if(fitPx){ var minX=cw,maxX=0; for(var px=0;px<pts.length;px+=2){ minX=Math.min(minX,pts[px]); maxX=Math.max(maxX,pts[px]); }
       TW=Math.min(vis*0.86*cw/Math.max(1,maxX-minX),vis*2,capTW);
       var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc,
-        topE=Math.min(Hh*0.12,56)+(previewing?36:0)+16, botE=bottomEl.getBoundingClientRect().top-36,
+        topE=Math.max(Math.min(Hh*0.12,56)+(previewing?36:0)+16,namesReserve()), botE=letterFloor(),
         up=(chh/2-pts[1])/cw, dn=(pts[n*2-1]-chh/2)/cw, fit=Math.max(60,botE-topE)/((up+dn)*TW*Hh/(2*dist*tnT));
       if(fit<1) TW*=fit;
       var blockH=(up+dn)*TW*Hh/(2*dist*tnT), tPx=Math.max(topE,Math.min(botE-blockH,(Hh-blockH)/2)), kT=tnT*(1-2*tPx/Hh), yb;
@@ -729,6 +730,12 @@ function start(){
   var headEl=document.querySelector('.top>div');      /* the brand and countdown: the star must stay below them */
   var fromLineEl=document.getElementById('fromLine');
   /* opened card: From and To sit under the header (fixed, see index.html). Their resting place, without the tip's nudge (offsetTop ignores transforms) */
+  /* Where From / To will end once the card is open. The letter is placed before they move up there, so this follows the CSS
+     (--nt, the 28px step and the pill height on .bottom>.tofrom) instead of measuring; keep the two in step. */
+  var safeProbe=document.createElement('div'); safeProbe.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:calc(max(18px,env(safe-area-inset-top) + 10px))'; document.body.appendChild(safeProbe);
+  function namesReserve(){ var short=W>=Hh&&Hh<500, k=card?(toLineEl.textContent?1:0)+(fromLineEl.textContent?1:0):0; return k?Math.max(namesBottom(),safeProbe.offsetHeight+54+(previewing?36:0)+(short?-14:(k-1)*28+26)+30+14):0; }      /* 26: the first-time tip nudges the names down that far */
+  /* the lowest the letter may reach. A card's bottom block still holds the To line and hints at this point; once open only the button is left */
+  function letterFloor(){ var r=bottomEl.getBoundingClientRect(); return card?Math.max(r.top-36,r.bottom-parseFloat(getComputedStyle(bottomEl).paddingBottom)-48-26):r.top-36; }
   function namesBottom(){ if(getComputedStyle(toLineEl).position!=='fixed') return 0; var b=0; [toLineEl,fromLineEl].forEach(function(el){ if(el.textContent) b=Math.max(b,el.offsetTop+el.offsetHeight); }); return b?b+14:0; }
   var BASE_Y=Y0-0.6;      /* where the ground ring's front edge lands on screen, in tree units (measured) */
   function layoutCam(force){
