@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Binary Christmas Tree — a Christmas card as a static site. The sender hides a message in a 3D tree made of 0/1 glyphs and gets a link; the recipient taps the star and the bits become the letter. Live at https://minjidev.github.io/binary-xmas-tree/ (GitHub Pages, repo root of `main`).
+Binary Christmas Tree — a Christmas card as a static site. The sender hides a message in a 3D tree made of 0/1 glyphs and gets a link; the recipient taps the star and the bits become the letter. Live at https://binarychristmascard.com/ (GitHub Pages custom domain, set in Settings → Pages; the old `minjidev.github.io/binary-xmas-tree/` address redirects there). The domain's DNS is on Cloudflare: four `A` records to GitHub's `185.199.108–111.153` and `www` as a `CNAME` to `minjidev.github.io`, all "DNS only".
 
 The owner writes in Korean. Reply in Korean.
 
@@ -61,6 +61,7 @@ One `THREE.Points` with a custom `ShaderMaterial`; each point is a `0`, `1` or g
 - **CSP**: scripts are `'self'` plus the gtag loader. Adding an inline script, a new external host or a `style` from another origin will break silently in production. If `vendor/three.min.js` changes, recompute the hash: `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`.
 - **Do not put statements between an `if {}` and its `else`**, and keep string literals on one line: past patch scripts broke the file both ways. Always run `node --check`.
 - **Mobile input**: `scrub()` must not rewrite a field during IME composition (`el.__ime`), or Hangul input breaks. Enter/Escape handlers check `e.isComposing`.
+- **Every path in the page stays relative** (`app.js`, `fonts/…`, `og.png`), never `/…`: the site has lived under `/binary-xmas-tree/` and now at the domain root, and relative paths work in both. Only the `og:*`, `twitter:image` and `canonical` tags hold the absolute domain; change them together if the domain ever changes.
 - **Keep `src="app.js"`, `src="card.js"` and `href="fonts/fonts.css"` exactly like that in `index.html`**: the deploy step's `sed` matches those strings to add `?v=`.
 
 ## Test hooks
