@@ -683,12 +683,8 @@ function start(){
       if(ei>=S.ev.length){ ei=0; si=(si+1)%songs.length; }
     }
   }
-  /* iPhone: Web Audio defaults to the "ambient" session, which the silent switch mutes. Declaring "playback" while the carol
-     is on makes it audible like a music app (Safari 16.4+, iOS 17+); other browsers ignore it. Back to "auto" when it is off,
-     so turning the music off gives the person's own music back. */
-  function audioSessionFor(on){ try{ if(navigator.audioSession) navigator.audioSession.type=on?'playback':'auto'; }catch(e){} }
   function setMusic(on){
-    musicOn=on; audioSessionFor(on); if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
+    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
     else if(actx){ master.gain.setTargetAtTime(0,actx.currentTime,0.12); }
     sndBtn.setAttribute('aria-pressed',musicOn?'true':'false'); sndBtn.textContent=musicOn?'♪ ON':'♪ OFF';
   }
