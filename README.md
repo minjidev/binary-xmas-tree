@@ -2,7 +2,7 @@
 
 0과 1로 만든 3D 크리스마스 트리 카드입니다. 편지를 쓰면 그 문장의 비트가 트리의 가랜드와 전구가 되고, 받는 사람이 별을 누르면 트리의 비트가 읽는 순서대로 모여 편지가 됩니다.
 
-**https://minjidev.github.io/binary-xmas-tree/**
+**https://binarychristmascard.com/**
 
 ![미리보기](og.png)
 
