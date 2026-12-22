@@ -3,18 +3,16 @@
 var DEFAULT_MSG='Merry Christmas';
 var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
-  ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'글자를 눌러보세요',
-      lockFrom:function(f){return '★ 별을 눌러 '+f+'님이 숨겨둔 메시지를 열어보세요';},lock:'★ 별을 눌러 숨겨진 메시지를 열어보세요',
-      send:'트리 편지 보내기 →',reply:'나도 트리 편지 보내기 →',open:'★ 메시지 열어보기',save:'이미지로 간직하기',
+  ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
+      send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
-      close:'닫기',preview:'미리보기',edit:'↩ 수정하기',fresh:'새로 쓰기',copy:'링크 복사하기',share:'공유하기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
-      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',shareTitle:'크리스마스 트리가 도착했어요',shareText:'숨겨둔 메시지가 있어요. 별을 눌러 열어보세요.',other:'EN'},
-  en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter',
-      lockFrom:function(f){return '★ Tap the star to open '+f+'’s hidden message';},lock:'★ Tap the star to open the hidden message',
-      send:'Send a tree letter →',reply:'Send one back →',open:'★ Open the message',save:'Save as image',
+      close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
+      manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',toNeed:'적어 주세요',fromNeed:'적어 주세요',other:'EN'},
+  en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
+      send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
-      close:'Close',preview:'Preview',edit:'↩ Edit',fresh:'Write a new one',copy:'Copy link',share:'Share',copied:'Copied ✓',sent:'Sent ✓',
-      manual:'Press and hold the link to copy it, then paste it into a chat.',shareTitle:'A Christmas tree arrived for you',shareText:'There is a hidden message inside. Tap the star to open it.',other:'한국어'}
+      close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
+      manual:'Press and hold the link to copy it, then paste it into a chat.',toNeed:'Required',fromNeed:'Required',other:'한국어'}
 };
 function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
 /* The card codec and every check on what arrives in the link live in card.js. */
@@ -82,8 +80,8 @@ function liteMode(){
   function open(){ if(!card||document.body.classList.contains('opened')) return; document.body.classList.remove('locked'); document.body.classList.add('opened');
     titleEl.textContent=card.msg.replace(/\s*\n\s*/g,' '); titleEl.className=(/^[\x20-\x7e]+$/.test(titleEl.textContent)?'':'kr '); fitTitleScroll(); hint.textContent=''; track('star_open',{role:'recipient'},true); }
   if(card){ document.body.classList.add('locked'); toLine.textContent=card.to?'To. '+card.to:LS.forYou; fromLine.textContent=card.from?'From. '+card.from:''; openBtn.textContent=LS.open;
-    titleEl.textContent=Array.from(card.msg.replace(/\s+/g,' ')).map(function(ch){return ch===' '?' ':'•';}).slice(0,40).join(''); titleEl.className='masked';
-    hint.textContent=card.from?LS.lockFrom(card.from):LS.lock; openBtn.addEventListener('click',open); cv.addEventListener('click',open); }
+    titleEl.textContent=''; titleEl.className='';
+    hint.textContent=''; openBtn.addEventListener('click',open); cv.addEventListener('click',open); }
   else hint.textContent=got.status==='bad'?LS.bad:'';
   if(card) track('card_view',{role:'recipient'},true);
 }
@@ -388,19 +386,13 @@ function start(){
     else{ var sents=(raw.match(/[^.!?…~]+[.!?…~]*["'”’)\]]*\s*/g)||[raw]).map(function(x){return x.trim();}).filter(Boolean);
       if(sents.length>1&&Array.from(raw).length>14) sents.forEach(function(sn,ix){ if(ix) out.push(''); out=out.concat(balance(sn)); });
       else out=balance(raw); }
-    /* '' marks a paragraph gap; keep the whole letter within ten lines, dropping gaps before text */
+    /* '' marks a paragraph gap; drop gaps before text when the letter is long */
     var tl=out.filter(Boolean).length; if(tl+out.length>18||tl>9) out=out.filter(Boolean);
     while(out.length&&out[out.length-1]==='') out.pop();
-    return out.slice(0,12);
+    return out;
   }
   var chars=[],charBits=[],decodeIdx=0,decodeAt=0, decodeEl=document.getElementById('decode');
-  /* while the message is shown as text on a phone, To sits just above it and From just below (textBox, set in buildText);
-     back when the tree returns. snap: the block under them has just changed height, so re-aim without a second glide */
   var textBox=null;
-  function placeToFrom(on,snap){ var els=[toLine,fromLine], bt=bottomEl.getBoundingClientRect().top;
-    for(var i=0;i<2;i++){ var el=els[i], v='';
-      if(on&&textBox&&el.textContent) v='0 '+Math.round(i?textBox.bottom+18-bt-el.offsetTop:textBox.top-18-bt-el.offsetTop-el.offsetHeight)+'px';
-      if(snap){ el.style.transition='none'; el.style.translate=v; el.getBoundingClientRect(); el.style.transition=''; } else el.style.translate=v; } }
   function setMessage(str,defer){
     var text=plainOf(str);
     var enc=new TextEncoder(), bits=[]; chars=[]; charBits=[];
@@ -425,8 +417,8 @@ function start(){
 
   /* ---------- bits → letters ---------- */
   var textOn=false;
-  var KRSERIF='"Gowun Batang","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif';
-  function warmFont(text){ if(/^[\x20-\x7e\n]*$/.test(text)||!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Gowun Batang"',text).then(function(){ fontGen++; if(mode===1&&!revOn) buildText(); else schedulePrewarm(); },function(){}); }catch(e){} }
+  var LETTER_FONT='"Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif';
+  function warmFont(text){ if(!document.fonts||!document.fonts.load) return; try{ document.fonts.load('400 40px "Diphylleia"',text).then(function(){ fontGen++; if(mode===1&&!revOn) buildText(); else schedulePrewarm(); },function(){}); }catch(e){} }
   /* The costly half of buildText (laying out the lines, rasterising them, reading the pixels back) depends only on the
      message, the orientation and which fonts are loaded, so it is cached and done ahead of time, not on the star tap.
      The read-back canvas is created with willReadFrequently: a GPU canvas stalls on getImageData, badly so on phones. */
@@ -434,14 +426,13 @@ function start(){
   function textRaster(){
     var portrait=W<Hh*0.8, key=state.msg+'\u0000'+portrait+'\u0000'+fontGen;
     if(raster&&key===rasterKey) return raster;
-    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?10:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
+    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?16:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
     var cw=portrait?1200:1440,chh=portrait?1500:840;
     if(!rasterCanvas){ rasterCanvas=document.createElement('canvas'); try{ rasterCtx=rasterCanvas.getContext('2d',{willReadFrequently:true}); }catch(e){} if(!rasterCtx) rasterCtx=rasterCanvas.getContext('2d'); }
     if(rasterCanvas.width!==cw||rasterCanvas.height!==chh){ rasterCanvas.width=cw; rasterCanvas.height=chh; } else rasterCtx.clearRect(0,0,cw,chh);
     var c=rasterCtx;
     var raw=(state.msg&&state.msg.trim())?state.msg:DEFAULT_MSG, latin=/^[\x20-\x7e\n]+$/.test(raw);
-    /* Latin in the title's italic serif; Hangul in an upright myeongjo at regular weight, with air between the lines, like a letter rather than a banner */
-    var fam=latin?'"Instrument Serif",Georgia,"Times New Roman",serif':KRSERIF, sty=latin?'italic 400 ':'400 ', lh=latin?1.2:1.62, trk=latin?0.045:0.05, fs=300, GAP=0.55;
+    var fam=LETTER_FONT, sty='400 ', lh=latin?1.3:1.62, trk=latin?0.035:0.05, fs=300, GAP=0.55;
     var nText=lines.filter(Boolean).length, nGap=lines.length-nText, rows=nText+nGap*GAP;
     function setFont(ctx,px){ ctx.font=sty+px+'px '+fam; try{ ctx.letterSpacing=(px*trk).toFixed(2)+'px'; }catch(e){} }
     setFont(c,fs); var mw=1; lines.forEach(function(l){ if(l) mw=Math.max(mw,c.measureText(l).width); });
@@ -453,7 +444,7 @@ function start(){
     paintAll(c,1);
     var d=c.getImageData(0,0,cw,chh).data, pts=[];
     for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
-    raster={cw:cw,chh:chh,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
+    raster={cw:cw,chh:chh,fs:fs,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
   }
   function paintSharp(R){ if(sharpKey===R.key) return;
     if(sharpCanvas.width!==Math.round(R.cw*TS)||sharpCanvas.height!==Math.round(R.chh*TS)){ sharpCanvas.width=Math.round(R.cw*TS); sharpCanvas.height=Math.round(R.chh*TS); }
@@ -470,17 +461,19 @@ function start(){
     if(!n) return false;
     if(W<Hh&&!flat) layoutCam(true);      /* the pixel placement below needs the camera's aim for the block as it is now; it is then held (see layoutCam) */
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
-    var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; cy=-0.18;
-    /* Phones: the message, with To above and From below it, sits as one group in the middle of the space between the
-       header and the buttons, whatever the screen height (it used to hang at the tree's centre with a gap under it).
-       Pixels <-> world y on the text's plane, through the camera as the frame loop will aim it (tilt 0.1, looking at lookYT);
-       the extent is the ink's (first and last painted rows), not the line boxes'; too tall for the space: shrink. */
+    /* The letter is set at a reading size, not blown up to fill the screen: a short message used to come out several
+       times larger than a long one. capPx is the tallest the type may be on screen, in CSS px; long messages still shrink to fit. */
+    var capPx=Math.max(24,Math.min(W*0.075,40)), capTW=capPx*cw/R.fs*(2*dist*Math.tan(camera.fov*Math.PI/360))/Hh;
+    if(W>=Hh||flat){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; TW=Math.min(TW,capTW); cy=-0.18; }
+    /* Fit the painted letters, not the transparent canvas around them, into the space above the bottom card. */
     textBox=null;
-    if(W<Hh&&!flat){ var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc, tH=toLine.offsetHeight, fH=fromLine.offsetHeight, sbR=sendBtn.getBoundingClientRect(),
-        topE=Math.min(Hh*0.13,62)+(previewing?36:0)+(tH?tH+18:8), botE=(sbR.height?sbR.top:bottomEl.getBoundingClientRect().top)-(fH?fH+28:18),
+    if(W<Hh&&!flat){ var minX=cw,maxX=0; for(var px=0;px<pts.length;px+=2){ minX=Math.min(minX,pts[px]); maxX=Math.max(maxX,pts[px]); }
+      TW=Math.min(vis*0.68*cw/Math.max(1,maxX-minX),vis*2,capTW);
+      var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc,
+        topE=Math.min(Hh*0.12,56)+(previewing?36:0)+16, botE=bottomEl.getBoundingClientRect().top-36,
         up=(chh/2-pts[1])/cw, dn=(pts[n*2-1]-chh/2)/cw, fit=Math.max(60,botE-topE)/((up+dn)*TW*Hh/(2*dist*tnT));
       if(fit<1) TW*=fit;
-      var tPx=topE+Math.max(0,botE-topE-(up+dn)*TW*Hh/(2*dist*tnT))/2, kT=tnT*(1-2*tPx/Hh), yb;
+      var blockH=(up+dn)*TW*Hh/(2*dist*tnT), tPx=Math.max(topE,Math.min(botE-blockH,(Hh-blockH)/2)), kT=tnT*(1-2*tPx/Hh), yb;
       cy=yc+zc*(aL+kT*zc)/(zc-kT*aL)-up*TW; yb=cy-dn*TW;
       textBox={top:tPx,bottom:Hh/2*(1-zc*(yb-lookYT)/(((yb-yc)*aL+zc*zc)*tnT))}; }
     var f0=0; while(f0<chars.length-1&&!/\S/.test(chars[f0])) f0++; var ls=charBits[f0][0], ll=charBits[f0][1], rowSp=Math.min(0.13,vis*0.78/(ll+Math.floor(ll/8)*0.4)), rowW=(ll-1+Math.floor((ll-1)/8)*0.4)*rowSp;
@@ -498,7 +491,7 @@ function start(){
       sca[id*3]=(sx+Math.random()-0.5-cw/2)/cw*TW; sca[id*3+1]=cy-(sy+Math.random()-0.5-chh/2)/cw*TW; sca[id*3+2]=(Math.random()-0.5)*0.05; }
     midAttr.needsUpdate=true; auxAttr.needsUpdate=true;
     scaAttr.needsUpdate=true; bit2Attr.needsUpdate=true; layoutKind=1;
-    paintSharp(R); glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); if(readingOn) placeToFrom(true); return true;
+    paintSharp(R); glowMesh.scale.set(TW,TW*chh/cw,1); glowMesh.position.set(0,cy,-0.02); return true;
   }
 
   /* the readable layer: crisp lettering with a warm halo, lit left to right once the bits have settled, with the bits glittering on top */
@@ -531,20 +524,19 @@ function start(){
     var plain=chars.join(''), n=chars.length, latin=/^[\x20-\x7e]+$/.test(plain);
     if(typeof clearFlights==='function') clearFlights();
     titleEl.textContent=''; titleSpans=[]; titleOn=null;
-    var hide=locked||unmasking;
-    if(hide) titleEl.textContent=chars.map(function(ch){return /\S/.test(ch)?'•':' ';}).slice(0,40).join('');
+    var hide=locked||unmasking;      /* before the card opens the title stays empty (hidden by h1:empty) */
     var brAt={}, rawLs=(state.msg||'').split('\n').map(function(l){return Array.from(clip(l,200).replace(/\s+/g,' ').trim()).length;}).filter(function(v){return v>0;}), acc2=-1;
     for(var bl=0;bl<rawLs.length-1;bl++){ acc2+=rawLs[bl]+1; brAt[acc2]=1; }
-    if(!hide) chars.forEach(function(ch,ix){ if(!/\S/.test(ch)){ titleEl.appendChild(brAt[ix]?document.createElement('br'):document.createTextNode(' ')); titleSpans.push(null); return; }
+    if(!hide) chars.forEach(function(ch,ix){ if(!/\S/.test(ch)){ titleEl.appendChild(brAt[ix]&&!card?document.createElement('br'):document.createTextNode(' ')); titleSpans.push(null); return; }
       var sp=document.createElement('span'); sp.className='c'; sp.textContent=ch; sp.setAttribute('data-i',ix); sp.style.setProperty('--d',((ix*0.11)%6).toFixed(2)+'s'); titleEl.appendChild(sp); titleSpans.push(sp); });
-    titleEl.className=(hide?'masked ':'')+(latin||hide?'':'kr '); fitTitleScroll();
+    titleEl.className=latin||hide?'':'kr '; fitTitleScroll();
     grownEl.textContent=countsText();
   }
   /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
   function fitTitleScroll(){ titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+2); titleEl.scrollTop=0; }
   window.addEventListener('resize',function(){ fitTitleScroll(); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTitleScroll);
   function titleAt(e){ var t=document.elementFromPoint(e.clientX,e.clientY); if(!t||!t.getAttribute||t.parentNode!==titleEl) return -1; var ix=t.getAttribute('data-i'); return ix===null?-1:+ix; }
-  titleEl.addEventListener('click',function(e){ if(locked||mode!==0) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
+  titleEl.addEventListener('click',function(e){ if(locked||mode!==0||card) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
   /* tap a bulb: its letter, and its bits light up along the garland */
   var focusIdx=-1, focusStart=0, focusUntil=0, flights=[], liftIdx=-1, liftGi=-1, liftUntil=0;
   var flyEl=document.getElementById('fly'), liftEl=document.getElementById('lift');
@@ -564,11 +556,11 @@ function start(){
      Each letter is its own flight, so tapping another one never strands the first. */
   var letterTapped=false, soloAt=0;
   /* until someone taps a letter, one sets off on its own every so often: the invitation is the thing itself */
-  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced) { soloAt=Math.max(soloAt,time+2.5); return; }
+  function tickSolo(time){ if(letterTapped||locked||unmasking||building||mode!==0||pending!==null||!sheet.hidden||flights.length||reduced||!titleEl.getClientRects().length) { soloAt=Math.max(soloAt,time+2.5); return; }
     if(time<soloAt) return; soloAt=time+7.5; var live=[]; for(var a=0;a<titleSpans.length;a++) if(titleSpans[a]) live.push(a); if(!live.length) return;
     var ix=live[Math.floor(Math.random()*live.length)]; startFly(ix); if(actx&&musicOn) bell(charNote(chars[ix]).m,actx.currentTime+0.01,0.035,1.4); }
   function startFly(ix){
-    var sp=titleSpans[ix]; if(!sp) return;
+    var sp=titleSpans[ix]; if(!sp||!sp.getClientRects().length) return;      /* a hidden title (opened card) has no box: bits would fly in from the corner */
     for(var a=0;a<flights.length;a++) if(flights[a].ix===ix) return;          /* already out: let it finish */
     var r=sp.getBoundingClientRect(), cb=charBits[ix], n=Math.min(cb[1],32), parts=[];
     for(var q=0;q<n;q++){ var el=document.createElement('b'); el.textContent=msgBits[cb[0]+Math.floor(q*cb[1]/n)]; flyEl.appendChild(el);
@@ -604,7 +596,7 @@ function start(){
     if(m===0){ mode=0; return; }
     if(m!==1||!buildText()){ mode=0; markMode(0); return; }
     building=false; demoLeft=0; titleHi(-1); uni.uHiChar.value=-9; revOn=true; revT=0; firstBell=false; revScale=revealHold?1:1.7; uni.uRevOn.value=1; uni.uRevT.value=0;
-    uni.uText.value=1; morphT=1; mode=m; tiltT=0.1; reassembleAt=m===1?uni.uTime.value+REV_TOTAL/revScale+(revealHold?Math.min(15,7+chars.length*0.09):Math.min(12,5.5+chars.length*0.07)):0; revealHold=false; decodeIdx=0; decodeAt=uni.uTime.value+1.6;
+    uni.uText.value=1; morphT=1; mode=m; tiltT=0.1; reassembleAt=m===1?uni.uTime.value+REV_TOTAL/revScale+(revealHold?Math.min(7,3.5+chars.length*0.04):Math.min(12,5.5+chars.length*0.07)):0; revealHold=false; decodeIdx=0; decodeAt=uni.uTime.value+1.6;
     arp([72,79,84],0.24,0.07);
   }
   function goMode(m){
@@ -644,7 +636,12 @@ function start(){
     mkSong(168,4,
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 '+
       'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
-      'C C C C F C D G C C C C F C G C')
+      'C C C C F C D G C C C C F C G C'),
+    mkSong(112,3,   /* The First Noel (저 들 밖에 한밤중에): verse twice, then the Nowell refrain */
+      'R:2 E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 E4:.5 D4:.5 '+
+      'C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 E4:.5 D4:.5 '+
+      'C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3',
+      'C C C F C F G C,C,G C C C F C F G C,C,G C C E F C F G C,C,G C')
   ];
   songs[2].ev.forEach(function(e){ if(e.k===0) e.m+=12; });
   var si=0, ei=0, nextT=0;
@@ -718,12 +715,20 @@ function start(){
     if(mode===1&&(textBox||W<Hh)&&(W!==ow||Hh!==oh)) buildText();      /* the text was placed in pixels: place it again for the new screen */
   }
   var toLineEl=document.getElementById('toLine');
-  var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, bottomEl=document.querySelector('.bottom');
+  var hintOn=false, baseDistT=8, lookYT=-0.5, camInit=false, camHold=false, bottomEl=document.querySelector('.bottom');
+  var headEl=document.querySelector('.top>div');      /* the brand and countdown: the star must stay below them */
+  var fromLineEl=document.getElementById('fromLine');
+  /* opened card: From and To sit under the header (fixed, see index.html). Their resting place, without the tip's nudge (offsetTop ignores transforms) */
+  function namesBottom(){ if(getComputedStyle(toLineEl).position!=='fixed') return 0; var b=0; [toLineEl,fromLineEl].forEach(function(el){ if(el.textContent) b=Math.max(b,el.offsetTop+el.offsetHeight); }); return b?b+14:0; }
+  var BASE_Y=Y0-0.6;      /* where the ground ring's front edge lands on screen, in tree units (measured) */
   function layoutCam(force){
+    if(camHold&&camInit) return;      /* opening a card: the tree turns into the letter at the framing it already has, no zoom. ponytail: a resize while the letter is up waits for the tree to return */
     if(!force&&mode===1&&textBox) return;      /* a phone showing the message: the text was placed for this aim, so keep it until the tree returns or the screen changes */
-    var bp=bottomEl.getBoundingClientRect(), topPx=(hintOn?Math.min(Hh*0.22,92):Math.min(Hh*0.12,56))+(previewing?36:0), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
-    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max(4.6*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
+    var bp=bottomEl.getBoundingClientRect(), headB=Math.max(headEl?headEl.getBoundingClientRect().bottom+14:0,namesBottom()), topPx=Math.max(headB,(hintOn?Math.max(Math.min(Hh*0.22,92),hintEl?hintEl.getBoundingClientRect().bottom+44:92):Math.min(Hh*0.12,56))+(previewing?36:0)), botPx=Math.max(0,Hh-bp.top-((W<Hh&&!toLineEl.textContent)?40:2)), freeH=Math.max(120,Hh-topPx-botPx);
+    var tn=Math.tan(camera.fov*Math.PI/360), d=Math.max((card&&!locked?4.75:4.6)*Hh/(freeH*2*tn),3.15/(0.98*2*tn*(W/Hh)));
     baseDistT=d; lookYT=0.02+((topPx+freeH/2)-Hh/2)*(2*d*tn)/Hh;
+    /* portrait: the tree sits low, its base just above the bottom block; spare room goes above the star, not under the base */
+    if(W<Hh){ var yb=bp.top-14; d=Math.max(d,(STAR_Y+0.45-BASE_Y)*Hh/(Math.max(120,yb-topPx)*2*tn)); baseDistT=d; lookYT=BASE_Y+(yb-Hh/2)*(2*d*tn)/Hh; }
     if(!camInit){ camInit=true; baseDist=baseDistT; lookY=lookYT; }
   }
   /* The drawing buffer follows the window on the very next frame, so the tree is redrawn at the new size while the
@@ -827,19 +832,35 @@ function start(){
   function readHash(){ var r=Card.readCard(hashNow()); if(r.status==='ok'){ badEl.hidden=true; applyCard(r.card); track('card_view',{role:'recipient'},true); } else if(r.status==='bad') showBad(); }
   function applyCard(c){
     card=c; locked=true; state.msg=c.msg; input.value=''; setMessage(c.msg); setTheme(c.theme,true);
+    setView(0);
     document.body.classList.add('locked'); document.body.classList.remove('opened'); renderTitle();
     toLine.textContent=c.to?'To. '+c.to:T('forYou'); fromLine.textContent=c.from?'From. '+c.from:'';
-    setHint(c.from?T('lockFrom')(c.from):T('lock'));
+    setHint('');
     if(mode!==0||pending!==null){ pending=0; morphT=0; reassembleAt=0; mode=0; markMode(0); }
   }
   function reveal(){
     if(!previewing) track('star_open',{role:'recipient'},true);
-    locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
-    renderTitle(); tipAt=0; starTapped=true; sendMode=previewing?'copy':'reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
-    v3.copy(star.position); pulseAt(v3); goMode(1); buzz([12,40,18]);
+    camHold=true; locked=false; unmasking=true; document.body.classList.remove('locked'); document.body.classList.add('revealing'); setHint('');
+    renderTitle(); tipAt=0; starTapped=true; sendMode='reply'; sendBtn.textContent=T(sendMode); revealHold=true; input.value=state.msg;
+    v3.copy(star.position); pulseAt(v3); goMode(1); if(mode!==1&&pending!==1) camHold=false; buzz([12,40,18]);
   }
-  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); placeToFrom(readingOn,true); if(card) document.body.classList.add('opened'); }      /* 'opened' last: From's fade-in starts from where it now sits */
-  function endCard(){ card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
+  function finishReveal(){ if(!unmasking) return; unmasking=false; document.body.classList.remove('revealing'); renderTitle(); if(card){ document.body.classList.add('opened'); showLvTip(); } }
+  /* the first card opened in this page load: a short tip under the letter icon, then it fades. Remembered in memory only */
+  var lvTipped=false, lvTip=document.getElementById('lvTip');
+  function showLvTip(){ if(lvTipped) return; lvTipped=true;
+    setTimeout(function(){ if(!document.body.classList.contains('opened')) return; lvTip.style.left=''; lvTip.style.removeProperty('--cx'); var t=lvTip.getBoundingClientRect(), over=Math.max(0,t.right-(W-8)); if(over){ lvTip.style.left=-over+'px'; lvTip.style.setProperty('--cx',(14+over)+'px'); t=lvTip.getBoundingClientRect(); } lvTip.classList.add('show'); var f=fromLineEl.textContent?fromLineEl:toLineEl, r=f.getBoundingClientRect(); if(t.left<r.right&&r.left<t.right&&t.bottom>r.top) document.body.classList.add('tipon'); },700);
+    setTimeout(function(){ lvTip.classList.remove('show'); document.body.classList.remove('tipon'); },4700); }
+  function endCard(){ setView(0); camHold=false; card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
+  /* after opening: tree or letter. The letter is read in place over the dimmed tree, never drawn a second time */
+  var lvBtn=document.getElementById('lvBtn'), letterView=document.getElementById('letterView');
+  function lvLabel(){ var on=document.body.classList.contains('lv'); lvBtn.setAttribute('aria-pressed',String(on)); lvBtn.setAttribute('aria-label',T(on?'lvTree':'lvOpen')); lvBtn.title=T(on?'lvTree':'lvOpen'); }
+  function setView(v){
+    if(v){ letterView.style.bottom=Math.round(Hh-bottomEl.getBoundingClientRect().top+8)+'px'; document.getElementById('lvTo').textContent=toLine.textContent; document.getElementById('lvFrom').textContent=fromLine.textContent; document.getElementById('lvText').textContent=state.msg; }
+    document.body.classList.toggle('lv',!!v);
+    lvLabel();
+  }
+  lvBtn.addEventListener('click',function(){ lvTip.classList.remove('show'); document.body.classList.remove('tipon'); setView(document.body.classList.contains('lv')?0:1); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&document.body.classList.contains('lv')) setView(0); });
   function setMsgLive(v){ input.value=v; state.msg=v; setMessage(v); if(mode===1){ buildText(); reassembleAt=uni.uTime.value+6.5; } }
   function cardData(){ return {to:fTo.value,from:fFrom.value,msg:Card.clean(fMsg.value,true).trim()?fMsg.value:DEFAULT_MSG,theme:state.theme}; }
   function cardName(){ return Card.encodeCard(cardData()); }
@@ -867,14 +888,14 @@ function start(){
   window.addEventListener('orientationchange',function(){ baseVH=0; setTimeout(kbdState,400); });
   function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   function refreshLink(){ state.to=fTo.value.trim(); state.from=fFrom.value.trim(); if(!linkBox.hidden){ fLink.value=SHARE_BASE+'#'+cardName(); fNote.textContent=''; } }
-  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ copyCard(sendBtn,function(){ return T(sendMode); }); return; } openSheet(); });
+  sendBtn.addEventListener('click',function(){ firstGesture(); if(previewing&&!locked){ exitPreview(); return; } openSheet(); });   /* in a preview the recipient's button only leads back to the sheet */
   document.getElementById('openBtn').addEventListener('click',function(){ firstGesture(); if(locked&&uni.uTime.value>=3) reveal(); });
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('pointerdown',function(e){ if(e.target===sheet) closeSheet(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!sheet.hidden) closeSheet(); });
   var fBits=document.getElementById('f-bits'), fCount=document.getElementById('f-count');
   function sheetMeta(){ var v=fMsg.value, n=Array.from(v).length, t=''; if(v.trim()){ var bb=new TextEncoder().encode(plainOf(v)); for(var x=0;x<bb.length;x++){ var o=bb[x].toString(2); while(o.length<8) o='0'+o; t+=o+' '; } }
-    fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(2,v.split('\n').length,Math.ceil(n/14))); }
+    fBits.textContent=t; fCount.textContent=n+' / '+MAXLEN; fMsg.rows=Math.min(5,Math.max(1,v.split('\n').length,Math.ceil(n/16))); }
   var lastLen=0;
   function scrub(el,multi,max){ if(el.__ime) return; var v=el.value, w=clip(Card.clean(v,multi),max); if(w!==v){ var at=el.selectionStart; el.value=w; try{ el.setSelectionRange(Math.min(at,w.length),Math.min(at,w.length)); }catch(e){} } }
   [[fTo,false,Card.NAMELEN],[fFrom,false,Card.NAMELEN],[fMsg,true,MAXLEN]].forEach(function(a){ var el=a[0];
@@ -886,6 +907,11 @@ function start(){
     sheetMeta(); setMsgLive(fMsg.value); refreshLink();
     var cs=Array.from(fMsg.value), lc=cs[cs.length-1]; if(cs.length>lastLen&&lc&&/\S/.test(lc)&&actx&&musicOn) bell(charNote(lc).m,actx.currentTime+0.01,0.06,1.2); lastLen=cs.length; });
   fTo.addEventListener('input',refreshLink); fFrom.addEventListener('input',refreshLink);
+  /* both names need at least one visible character before a card can be previewed or sent */
+  function nameOk(el){ return /[^\s\u200b-\u200d\u2060\u00ad\u034f\u115f\u1160\u3164\ufe0f]/.test(Card.clean(el.value,false)); }
+  function needNames(){ var miss=null; [[fTo,'toNeed','toPh'],[fFrom,'fromNeed','fromPh']].forEach(function(a){ var ok=nameOk(a[0]); a[0].setAttribute('aria-invalid',ok?'false':'true'); a[0].placeholder=T(ok?a[2]:a[1]); if(!ok){ a[0].value=''; if(!miss) miss=a[0]; } });
+    if(miss){ try{ miss.focus(); }catch(e){} return true; } return false; }
+  [[fTo,'toPh'],[fFrom,'fromPh']].forEach(function(a){ a[0].addEventListener('input',function(){ if(a[0].getAttribute('aria-invalid')==='true'&&nameOk(a[0])){ a[0].setAttribute('aria-invalid','false'); a[0].placeholder=T(a[1]); } }); });
   fTo.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fMsg.focus(); } });
   fFrom.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); fFrom.blur(); } });
   var EXTERNAL=true, makeBtn=document.getElementById('makeLink'), saveBtn=document.getElementById('saveBtn');
@@ -905,15 +931,15 @@ function start(){
     for(z=0;z<4;z++) uni.uNotes.value[z].y=kn[z]; for(z=0;z<3;z++) uni.uPulse.value[z].w=kp[z]; uni.uHi.value.y=khi;
     uni.uMorph.value=keepM; uni.uHover.value=keepH; uni.uWell.value.w=keepW; resize();
     var to=card?card.to:state.to, from=card?card.from:state.from, text=(state.msg&&state.msg.trim())?state.msg.trim():DEFAULT_MSG;
-    var mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=KRSERIF;
+    var mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=LETTER_FONT;
     c.textAlign='center'; c.textBaseline='alphabetic';
-    function spaced(t,y,px,color,ls){ c.font='400 '+px+'px '+mono+','+kr; c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
+    function spaced(t,y,px,color,ls,font){ c.font='400 '+px+'px '+(font||mono+','+kr); c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
     var y=1475+84;
     var ascii=/^[\x20-\x7e\n]+$/.test(text), nk=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,Math.max(ascii?16:11,Math.ceil(nk/(ascii?5:7))));
     var fs=lines.length>7?32:(lines.length>5?38:(lines.length>2?52:72)); y-=Math.max(0,lines.length-3)*fs*0.6;
-    var bg=c.createLinearGradient(0,y-200,0,y-60); bg.addColorStop(0,'rgba(4,7,10,0)'); bg.addColorStop(1,'rgba(4,7,10,.9)'); c.fillStyle=bg; c.fillRect(0,y-200,KW,KH-(y-200)); if(to){ spaced('To. '+to,y-84,34,acc,6); } c.font=ascii?'italic 400 '+Math.round(fs*1.2)+'px "Instrument Serif",Georgia,serif':'400 '+fs+'px '+kr; c.fillStyle=ink; c.shadowColor=acc; c.shadowBlur=30;
+    var bg=c.createLinearGradient(0,y-200,0,y-60); bg.addColorStop(0,'rgba(4,7,10,0)'); bg.addColorStop(1,'rgba(4,7,10,.9)'); c.fillStyle=bg; c.fillRect(0,y-200,KW,KH-(y-200)); if(to){ spaced('To. '+to,y-84,40,acc,2,kr); } c.font='400 '+(ascii?Math.round(fs*1.2):fs)+'px '+kr; c.fillStyle=ink; c.shadowColor=acc; c.shadowBlur=30;
     lines.forEach(function(l){ if(!l){ y+=fs*0.55; return; } var mw=c.measureText(l).width; if(mw>KW-120){ c.save(); c.translate(KW/2,y); c.scale((KW-120)/mw,(KW-120)/mw); c.fillText(l,0,0); c.restore(); } else c.fillText(l,KW/2,y); y+=fs*(ascii?1.3:1.5); });
-    c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,34,acc,6); }
+    c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,36,acc,2,kr); }
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
     c.globalAlpha=0.5; var by=Math.min(1862,Math.max(1800,y+52)); spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
     if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
@@ -937,45 +963,51 @@ function start(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!ksEl.hidden) closeKs(); });
 
   document.getElementById('cardForm').addEventListener('submit',function(e){
-    e.preventDefault(); state.to=fTo.value.trim(); state.from=fFrom.value.trim();
+    e.preventDefault(); if(needNames()) return; state.to=fTo.value.trim(); state.from=fFrom.value.trim();
     scrub(fTo,false,Card.NAMELEN); scrub(fFrom,false,Card.NAMELEN); scrub(fMsg,true,MAXLEN);
     if(Card.clean(fMsg.value,true).trim()) track('card_write',{role:'sender'},true);
-    copyCard(makeBtn,function(){ return T('copy'); });
+    (navigator.share?shareCard:copyCard)(makeBtn,sendLabel);
   });
-  /* The card's link straight to the clipboard, no share sheet. Used by the sheet's button and, after a preview has been
-     opened, by the main button. If the browser refuses, the sheet shows the link to copy by hand. */
+  /* The card's link straight to the clipboard, for browsers without a share sheet. If the browser refuses, the sheet
+     shows the link to copy by hand. */
+  function sendLabel(){ return T(navigator.share?'share':'copy'); }
   function copyCard(btn,label){
     var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name; fLink.value=url;
     function done(){ track('link_share',{method:'copy',theme:state.theme,lang:L()}); btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }
     function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
   }
-  document.getElementById('pvEdit').addEventListener('click',function(){ exitPreview(); });
-  /* another letter for someone else: the sender's name and the colour stay, the rest starts empty */
-  document.getElementById('pvNew').addEventListener('click',function(){ if(draft){ draft.to=''; draft.msg=''; } exitPreview(); try{ fTo.focus(); }catch(x){} });
+  /* Where the system share sheet exists the sheet's send button opens it with the link alone: the link preview already carries
+     the words, and the sender adds their own. Closing the sheet does nothing; any other failure falls back to copying. */
+  function shareCard(btn,label){
+    var name=cardName(); if(!name) return;
+    try{ navigator.share({url:SHARE_BASE+'#'+name}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); btn.textContent=T('sent'); setTimeout(function(){ btn.textContent=label(); },2200); },function(e){ if(!e||e.name!=='AbortError') copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
+  }
   /* preview exactly what the recipient will see */
-  document.getElementById('pvBtn').addEventListener('click',function(){
-    state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
+  var pvBtn=document.getElementById('pvBtn');
+  pvBtn.addEventListener('click',function(){
+    if(needNames()) return; state.to=fTo.value.trim(); state.from=fFrom.value.trim(); var c=Card.decodeCard(cardName()); if(!c) return; track('card_preview',{role:'sender'},true);
     draft={to:fTo.value,from:fFrom.value,msg:fMsg.value}; previewing=true; closeSheet(); pvEl.hidden=false; document.body.classList.add('pv'); layoutCam(); if(mode!==0) goMode(0); applyCard(c);
   });
   var draft=null;
   function exitPreview(){
     previewing=false; pvEl.hidden=true; document.body.classList.remove('pv'); layoutCam(); endCard(); if(mode!==0||pending!==null) goMode(0);
     if(draft){ fTo.value=draft.to; fFrom.value=draft.from; fMsg.value=draft.msg; state.to=draft.to.trim(); state.from=draft.from.trim(); }
-    setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
+    pvBtn.classList.remove('solid'); makeBtn.classList.add('solid'); setMsgLive(fMsg.value); sheetMeta(); linkBox.hidden=true; sheet.hidden=false; document.body.classList.add('composing');
   }
   pvEl.addEventListener('click',exitPreview);
   /* rotating one-line tips */
   var tipAt=0, starTapped=false, bulbTapped=false, cueEl=document.getElementById('cue'), cueTxt=cueEl.querySelector('span');
-  function setHint(t){ if(hintEl.textContent===t) return; if(hintOn!==!!t){ hintOn=!!t; document.body.classList.toggle('hinting',hintOn); layoutCam(); } hintEl.classList.add('swap'); setTimeout(function(){ hintEl.textContent=t; hintEl.classList.remove('swap'); },hintEl.textContent?450:0); }
+  function setHint(t){ if(hintEl.textContent===t) return; if(hintOn!==!!t){ hintOn=!!t; document.body.classList.toggle('hinting',hintOn); layoutCam(); } hintEl.classList.add('swap'); setTimeout(function(){ hintEl.textContent=t; hintEl.classList.remove('swap'); layoutCam(); },hintEl.textContent?450:0); }
   function tickTips(time){ if(locked||time<tipAt) return; tipAt=time+1.2;
+    if(card){ setHint(''); return; }
     if(!sheet.hidden){ setHint(''); return; }
     if(!autoTried) setHint(T('touch'));
     else if(mode===0&&!letterTapped&&(starTapped||Math.floor(time/8)%2===1)) setHint(T('letter'));
     else if(mode===0&&!starTapped) setHint(T('star'));
     else if(mode===0&&starTapped&&!bulbTapped&&uni.uMorph.value<0.05) setHint(T('bulb'));
     else setHint(''); }
-  var cardSws=document.querySelectorAll('#cardForm .sw'); for(var cw=0;cw<cardSws.length;cw++) cardSws[cw].addEventListener('click',function(){ refreshLink(); });
+  var cardSws=document.querySelectorAll('#sheet .sw'); for(var cw=0;cw<cardSws.length;cw++) cardSws[cw].addEventListener('click',function(){ refreshLink(); });
   document.addEventListener('visibilitychange',function(){ if(!actx) return; try{ if(document.hidden) actx.suspend(); else if(musicOn) actx.resume(); }catch(e){} });
   fLink.addEventListener('focus',function(){ try{fLink.select();}catch(e){} });
   window.addEventListener('hashchange',readHash);
@@ -987,12 +1019,19 @@ function start(){
   /* ---------- language ---------- */
   var pvTxt=document.getElementById('pvTxt'), pvBack=document.getElementById('pvBack'), privEl=document.getElementById('f-priv');
   var langBtn=document.getElementById('lang');
+  /* settings: language and music live in a small panel under the gear */
+  var setBtn=document.getElementById('setBtn'), setMenu=document.getElementById('setMenu');
+  function setMenuOpen(on,refocus){ setMenu.hidden=!on; setBtn.setAttribute('aria-expanded',String(on)); if(!on&&refocus) setBtn.focus(); }
+  setBtn.addEventListener('click',function(){ setMenuOpen(setMenu.hidden); });
+  document.addEventListener('pointerdown',function(e){ if(!setMenu.hidden&&!setMenu.contains(e.target)&&!setBtn.contains(e.target)) setMenuOpen(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!setMenu.hidden) setMenuOpen(false,true); });
+  [langBtn,sndBtn].forEach(function(b){ b.addEventListener('click',function(){ setMenuOpen(false,true); }); });
   function applyLang(){
     document.documentElement.lang=L(); langBtn.textContent=T('other');
-    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.textContent=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); document.getElementById('pvEdit').textContent=T('edit'); document.getElementById('pvNew').textContent=T('fresh'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
-    fTo.placeholder=T('toPh'); fFrom.placeholder=T('fromPh');
-    document.getElementById('sheetClose').textContent=T('close'); document.getElementById('pvBtn').textContent=T('preview'); makeBtn.textContent=T('copy');
-    if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(card.from?T('lockFrom')(card.from):T('lock')); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
+    sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.setAttribute('aria-label',T('save')); saveBtn.title=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
+    fTo.placeholder=T(fTo.getAttribute('aria-invalid')==='true'?'toNeed':'toPh'); fFrom.placeholder=T(fFrom.getAttribute('aria-invalid')==='true'?'fromNeed':'fromPh');
+    document.getElementById('sheetClose').textContent=T('close'); lvLabel(); lvTip.textContent=T('lvOpen'); setBtn.setAttribute('aria-label',T('settings')); setBtn.title=T('settings'); document.getElementById('langRow').textContent=T('langRow'); document.getElementById('musicRow').textContent=T('musicRow'); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
+    if(card&&locked){ if(!card.to) toLine.textContent=T('forYou'); setHint(''); } else if(card&&!card.to&&toLine.textContent) toLine.textContent=T('forYou');
     tipAt=0; renderTitle();
   }
   langBtn.addEventListener('click',function(){ state.lang=L()==='ko'?'en':'ko'; try{ localStorage.setItem('bt-lang',state.lang); }catch(e){} applyLang(); });
@@ -1045,7 +1084,7 @@ function start(){
       if(uni.uMorph.value<=0){ building=false; ignite(); } }
     else uni.uMorph.value+=(morphT-uni.uMorph.value)*Math.min(1,dt*1.1);
     uni.uBuild.value=building?1:0;
-    starLit+=(((building||mode===1||pending===1)?0.25:1)-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15+0.85*starLit;
+    starLit+=(((mode===1||pending===1||revOn)?0:(building?0.25:1))-starLit)*Math.min(1,dt*3); uni.uStarLit.value=starLit; starMat.opacity=0.15*Math.min(1,starLit*4)+0.85*starLit;      /* the letter: the star goes out (it sat on From/To), and comes back as the tree regrows */
     calmK+=(((mode===1||pending===1)?1:0)-calmK)*Math.min(1,dt*1.6); uni.uCalm.value=calmK;
     if(morphT>0.5&&!dragging){ var tg=Math.round(rotY/6.283185)*6.283185; rotY+=(tg-rotY)*Math.min(1,dt*1.5); velY=0; }
     else if(!dragging){ rotY+=velY+(reduced?0.02:0.16)*dt; velY*=0.94; }
@@ -1091,7 +1130,7 @@ function start(){
     glowMat.uniforms.uInk.value.copy(uni.uColB.value).lerp(IVORY,0.88);
     tickFocus(time,dt);
     if(!building&&time>grownHide&&grownEl.classList.contains('show')) grownEl.classList.remove('show');
-    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); if(!readingOn&&textBox) layoutCam(); placeToFrom(readingOn); }
+    if((mode===1)!==readingOn){ readingOn=mode===1; document.body.classList.toggle('reading',readingOn); if(!readingOn){ if(camHold){ camHold=false; layoutCam(); } else if(textBox) layoutCam(); } }
     tickBackdrop(time);
     tickCountdown(); tickTips(time);
     if(!glLost) renderer.render(scene,camera);
