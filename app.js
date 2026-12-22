@@ -3,12 +3,12 @@
 var DEFAULT_MSG='Merry Christmas';
 var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
-  ko:{touch:'화면을 터치해 보세요',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
+  ko:{touch:'소리를 켜고 화면을 터치해 보세요 ♪',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
       send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
       close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사됐어요 ✓',sent:'보냈어요 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',toNeed:'적어 주세요',fromNeed:'적어 주세요',other:'EN'},
-  en:{touch:'Tap anywhere',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
+  en:{touch:'Sound on, then tap anywhere ♪',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
       close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',sent:'Sent ✓',
@@ -424,9 +424,15 @@ function start(){
      The read-back canvas is created with willReadFrequently: a GPU canvas stalls on getImageData, badly so on phones. */
   var rasterKey='', raster=null, fontGen=0, rasterCanvas=null, rasterCtx=null, sharpKey='', glowWarm=0, prewarmT=0;
   function textRaster(){
-    var portrait=W<Hh*0.8, key=state.msg+'\u0000'+portrait+'\u0000'+fontGen;
+    /* Phones: lines are as long as the screen allows at a reading size, so a sentence is not chopped every two or three words.
+       The size eases from ~30px for a short note to ~21px for a full letter; line length follows from it and the screen width. */
+    var portrait=W<Hh*0.8, cps=Array.from(plainOf(state.msg)), nch=cps.length, nNarrow=cps.filter(function(ch){ return /[\x20-\x7e]/.test(ch); }).length,
+      cwF=nch?(nNarrow*0.5+(nch-nNarrow)*1.0)/nch:0.5, latinMsg=cwF<0.7,      /* average width per character in em: Latin ~0.5, Hangul and emoji ~1; an emoji no longer turns an English letter into short Korean-width lines */
+      tpx=Math.max(23,Math.min(Math.max(24,Math.min(W*0.075,40)),31-Math.max(0,nch-16)*0.07)),
+      maxc=portrait?Math.max(latinMsg?14:7,Math.floor(Math.min(W,520)*0.86/(tpx*cwF))):Math.max(14,Math.ceil(nch/5)),
+      key=state.msg+'\u0000'+portrait+'\u0000'+fontGen+'\u0000'+maxc;
     if(raster&&key===rasterKey) return raster;
-    var nch=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,portrait?Math.max(/^[\x20-\x7e\n]+$/.test(state.msg||'')?16:8,Math.ceil(nch/8)):Math.max(14,Math.ceil(nch/5)));
+    var lines=msgLines(state.msg,maxc);
     var cw=portrait?1200:1440,chh=portrait?1500:840;
     if(!rasterCanvas){ rasterCanvas=document.createElement('canvas'); try{ rasterCtx=rasterCanvas.getContext('2d',{willReadFrequently:true}); }catch(e){} if(!rasterCtx) rasterCtx=rasterCanvas.getContext('2d'); }
     if(rasterCanvas.width!==cw||rasterCanvas.height!==chh){ rasterCanvas.width=cw; rasterCanvas.height=chh; } else rasterCtx.clearRect(0,0,cw,chh);
@@ -444,7 +450,7 @@ function start(){
     paintAll(c,1);
     var d=c.getImageData(0,0,cw,chh).data, pts=[];
     for(var y=0;y<chh;y+=3) for(var x=(y/3|0)%2;x<cw;x+=3) if(d[(y*cw+x)*4+3]>64){ pts.push(x,y); }
-    raster={cw:cw,chh:chh,fs:fs,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
+    raster={tpx:tpx,cw:cw,chh:chh,fs:fs,pts:pts,n:pts.length/2,textYs:ys.filter(function(v){return v>=0;}),paintAll:paintAll,key:key}; rasterKey=key; return raster;
   }
   function paintSharp(R){ if(sharpKey===R.key) return;
     if(sharpCanvas.width!==Math.round(R.cw*TS)||sharpCanvas.height!==Math.round(R.chh*TS)){ sharpCanvas.width=Math.round(R.cw*TS); sharpCanvas.height=Math.round(R.chh*TS); }
@@ -463,12 +469,12 @@ function start(){
     var dist=baseDistT*zoom, vis=2*dist*Math.tan(camera.fov*Math.PI/360)*(W/Hh), TW=Math.min(6.4,vis*0.9), cy=lookYT+0.12, ids=[];
     /* The letter is set at a reading size, not blown up to fill the screen: a short message used to come out several
        times larger than a long one. capPx is the tallest the type may be on screen, in CSS px; long messages still shrink to fit. */
-    var capPx=Math.max(24,Math.min(W*0.075,40)), capTW=capPx*cw/R.fs*(2*dist*Math.tan(camera.fov*Math.PI/360))/Hh;
+    var capPx=(W<Hh&&!flat)?R.tpx:Math.max(24,Math.min(W*0.075,40)), capTW=capPx*cw/R.fs*(2*dist*Math.tan(camera.fov*Math.PI/360))/Hh;
     if(W>=Hh||flat){ var visH=3.75; if(TW*chh/cw>visH) TW=visH*cw/chh; TW=Math.min(TW,capTW); cy=-0.18; }
     /* Fit the painted letters, not the transparent canvas around them, into the space above the bottom card. */
     textBox=null;
     if(W<Hh&&!flat){ var minX=cw,maxX=0; for(var px=0;px<pts.length;px+=2){ minX=Math.min(minX,pts[px]); maxX=Math.max(maxX,pts[px]); }
-      TW=Math.min(vis*0.68*cw/Math.max(1,maxX-minX),vis*2,capTW);
+      TW=Math.min(vis*0.86*cw/Math.max(1,maxX-minX),vis*2,capTW);
       var tnT=Math.tan(camera.fov*Math.PI/360), zc=Math.cos(0.1)*dist, yc=Math.sin(0.1)*dist-0.1, aL=lookYT-yc,
         topE=Math.min(Hh*0.12,56)+(previewing?36:0)+16, botE=bottomEl.getBoundingClientRect().top-36,
         up=(chh/2-pts[1])/cw, dn=(pts[n*2-1]-chh/2)/cw, fit=Math.max(60,botE-topE)/((up+dn)*TW*Hh/(2*dist*tnT));
@@ -677,8 +683,12 @@ function start(){
       if(ei>=S.ev.length){ ei=0; si=(si+1)%songs.length; }
     }
   }
+  /* iPhone: Web Audio defaults to the "ambient" session, which the silent switch mutes. Declaring "playback" while the carol
+     is on makes it audible like a music app (Safari 16.4+, iOS 17+); other browsers ignore it. Back to "auto" when it is off,
+     so turning the music off gives the person's own music back. */
+  function audioSessionFor(on){ try{ if(navigator.audioSession) navigator.audioSession.type=on?'playback':'auto'; }catch(e){} }
   function setMusic(on){
-    musicOn=on; if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
+    musicOn=on; audioSessionFor(on); if(on){ initAudio(); if(!actx){ musicOn=false; } else { resumeAudio(); master.gain.setTargetAtTime(0.55,actx.currentTime,0.25); } }
     else if(actx){ master.gain.setTargetAtTime(0,actx.currentTime,0.12); }
     sndBtn.setAttribute('aria-pressed',musicOn?'true':'false'); sndBtn.textContent=musicOn?'♪ ON':'♪ OFF';
   }
@@ -918,31 +928,45 @@ function start(){
   var EXTERNAL=true, makeBtn=document.getElementById('makeLink'), saveBtn=document.getElementById('saveBtn');
   function makeKeepsake(){
     var KW=1080, KH=1920, out=document.createElement('canvas'); out.width=KW; out.height=KH; var c=out.getContext('2d');
+    /* The picture is what the screen shows: the tree in tree mode, the letter in letter mode, never both.
+       A recipient who has not opened the card yet can only save the tree, so the message cannot leak through the image. */
     var cs=getComputedStyle(document.body), tint=cs.getPropertyValue('--tint').trim()||'#0f5a3c', ink=cs.getPropertyValue('--ink').trim()||'#eaf6ee', acc=cs.getPropertyValue('--acc').trim()||'#ffd98a';
     c.fillStyle='#04070a'; c.fillRect(0,0,KW,KH);
     var g=c.createRadialGradient(KW/2,800,0,KW/2,800,900); g.addColorStop(0,tint); g.addColorStop(1,'rgba(4,7,10,0)'); c.globalAlpha=0.6; c.fillStyle=g; c.fillRect(0,0,KW,KH); c.globalAlpha=1;
-    /* render the tree itself at story size, then put the live view back */
-    var keepM=uni.uMorph.value, keepH=uni.uHover.value, keepW=uni.uWell.value.w, tn=Math.tan(camera.fov*Math.PI/360), d=4.98*KH/(1200*2*tn);
-    renderer.setPixelRatio(1); renderer.setSize(KW,KH,false); camera.aspect=KW/KH; camera.updateProjectionMatrix();
-    camera.position.set(0,Math.sin(0.1)*d-0.1,Math.cos(0.1)*d); camera.lookAt(0,0.02+(790-KH/2)*(2*d*tn)/KH,0);
-    uni.uPx.value=KH*0.5/tn; uni.uAspect.value=KW/KH; uni.uDist.value=d; uni.uMorph.value=0; uni.uHover.value=0; uni.uWell.value.w=0;
-    var kn=[],kp=[],khi=uni.uHi.value.y; for(var z=0;z<4;z++){ kn.push(uni.uNotes.value[z].y); uni.uNotes.value[z].y=-99; } for(z=0;z<3;z++){ kp.push(uni.uPulse.value[z].w); uni.uPulse.value[z].w=-99; } uni.uHi.value.y=0;
-    var kgv=glowMesh.visible; glowMesh.visible=false;
-    renderer.setClearColor(0x000000,1); renderer.render(scene,camera); glowMesh.visible=kgv; c.globalCompositeOperation='lighter'; c.drawImage(renderer.domElement,0,0,KW,KH); c.globalCompositeOperation='source-over'; renderer.setClearColor(0x000000,0);
-    for(z=0;z<4;z++) uni.uNotes.value[z].y=kn[z]; for(z=0;z<3;z++) uni.uPulse.value[z].w=kp[z]; uni.uHi.value.y=khi;
-    uni.uMorph.value=keepM; uni.uHover.value=keepH; uni.uWell.value.w=keepW; resize();
-    var to=card?card.to:state.to, from=card?card.from:state.from, text=(state.msg&&state.msg.trim())?state.msg.trim():DEFAULT_MSG;
-    var mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=LETTER_FONT;
+    function drawTree(){
+      /* render the tree itself at story size, then put the live view back */
+      var keepM=uni.uMorph.value, keepH=uni.uHover.value, keepW=uni.uWell.value.w, tn=Math.tan(camera.fov*Math.PI/360), d=4.98*KH/(1380*2*tn);
+      renderer.setPixelRatio(1); renderer.setSize(KW,KH,false); camera.aspect=KW/KH; camera.updateProjectionMatrix();
+      camera.position.set(0,Math.sin(0.1)*d-0.1,Math.cos(0.1)*d); camera.lookAt(0,0.02+(1010-KH/2)*(2*d*tn)/KH,0);
+      uni.uPx.value=KH*0.5/tn; uni.uAspect.value=KW/KH; uni.uDist.value=d; uni.uMorph.value=0; uni.uHover.value=0; uni.uWell.value.w=0;
+      var kn=[],kp=[],khi=uni.uHi.value.y; for(var z=0;z<4;z++){ kn.push(uni.uNotes.value[z].y); uni.uNotes.value[z].y=-99; } for(z=0;z<3;z++){ kp.push(uni.uPulse.value[z].w); uni.uPulse.value[z].w=-99; } uni.uHi.value.y=0;
+      var kgv=glowMesh.visible; glowMesh.visible=false;
+      renderer.setClearColor(0x000000,1); renderer.render(scene,camera); glowMesh.visible=kgv; c.globalCompositeOperation='lighter'; c.drawImage(renderer.domElement,0,0,KW,KH); c.globalCompositeOperation='source-over'; renderer.setClearColor(0x000000,0);
+      for(z=0;z<4;z++) uni.uNotes.value[z].y=kn[z]; for(z=0;z<3;z++) uni.uPulse.value[z].w=kp[z]; uni.uHi.value.y=khi;
+      uni.uMorph.value=keepM; uni.uHover.value=keepH; uni.uWell.value.w=keepW; resize();
+    }
+    var to=card?card.to:state.to, from=card?card.from:state.from, mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=LETTER_FONT;
     c.textAlign='center'; c.textBaseline='alphabetic';
     function spaced(t,y,px,color,ls,font){ c.font='400 '+px+'px '+(font||mono+','+kr); c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
-    var y=1475+84;
-    var ascii=/^[\x20-\x7e\n]+$/.test(text), nk=Array.from(plainOf(state.msg)).length, lines=msgLines(state.msg,Math.max(ascii?16:11,Math.ceil(nk/(ascii?5:7))));
-    var fs=lines.length>7?32:(lines.length>5?38:(lines.length>2?52:72)); y-=Math.max(0,lines.length-3)*fs*0.6;
-    var bg=c.createLinearGradient(0,y-200,0,y-60); bg.addColorStop(0,'rgba(4,7,10,0)'); bg.addColorStop(1,'rgba(4,7,10,.9)'); c.fillStyle=bg; c.fillRect(0,y-200,KW,KH-(y-200)); if(to){ spaced('To. '+to,y-84,40,acc,2,kr); } c.font='400 '+(ascii?Math.round(fs*1.2):fs)+'px '+kr; c.fillStyle=ink; c.shadowColor=acc; c.shadowBlur=30;
-    lines.forEach(function(l){ if(!l){ y+=fs*0.55; return; } var mw=c.measureText(l).width; if(mw>KW-120){ c.save(); c.translate(KW/2,y); c.scale((KW-120)/mw,(KW-120)/mw); c.fillText(l,0,0); c.restore(); } else c.fillText(l,KW/2,y); y+=fs*(ascii?1.3:1.5); });
-    c.shadowBlur=0; y+=4; if(from){ spaced('From. '+from,y,36,acc,2,kr); }
+    var letter=mode===1&&!locked, R=null;
+    if(letter){ try{ R=textRaster(); }catch(e){ R=null; } if(!R||!R.n) letter=false; }
+    if(letter){
+      /* the same lines, breaks and type as on screen, drawn crisp: ivory text, colour emoji keep their colours */
+      var x0=R.cw,x1=0,y0=R.chh,y1=0; for(var p=0;p<R.pts.length;p+=2){ var px=R.pts[p],py=R.pts[p+1]; if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; }
+      x0=Math.max(0,x0-R.fs*0.3); x1=Math.min(R.cw,x1+R.fs*0.3); y0=Math.max(0,y0-R.fs*0.4); y1=Math.min(R.chh,y1+R.fs*0.4);
+      var bw=x1-x0, bh=y1-y0, sc=Math.min(880/bw,1180/bh,(R.textYs.length>1?118:150)/R.fs), dw=bw*sc, dh=bh*sc, dy=Math.max(400,980-dh/2);
+      var S=1.5, full=document.createElement('canvas'); full.width=Math.round(R.cw*S); full.height=Math.round(R.chh*S); R.paintAll(full.getContext('2d'),S);
+      var ink2=document.createElement('canvas'); ink2.width=Math.ceil(bw*S); ink2.height=Math.ceil(bh*S); var t3=ink2.getContext('2d');      /* only the lettered area: phones run out of canvas memory fast */
+      t3.drawImage(full,x0*S,y0*S,bw*S,bh*S,0,0,ink2.width,ink2.height); full.width=full.height=0;
+      var mask=document.createElement('canvas'); mask.width=ink2.width; mask.height=ink2.height; mask.getContext('2d').drawImage(ink2,0,0);
+      t3.globalCompositeOperation='multiply'; t3.fillStyle=ink; t3.fillRect(0,0,ink2.width,ink2.height); t3.globalCompositeOperation='destination-in'; t3.drawImage(mask,0,0); mask.width=mask.height=0;
+      c.shadowColor=acc; c.shadowBlur=26; c.drawImage(ink2,(KW-dw)/2,dy,dw,dh); c.shadowBlur=0; ink2.width=ink2.height=0;
+    } else drawTree();
+    /* From / To at the top, as on the card */
+    if(from) spaced('From. '+from,to?150:190,40,acc,2,kr);
+    if(to) spaced('To. '+to,from?222:190,40,acc,2,kr);
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
-    c.globalAlpha=0.5; var by=Math.min(1862,Math.max(1800,y+52)); spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
+    c.globalAlpha=0.5; var by=1830; spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
     if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
     return out;
   }
