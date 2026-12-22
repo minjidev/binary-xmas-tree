@@ -536,6 +536,7 @@ function start(){
     if(!hide) chars.forEach(function(ch,ix){ if(!/\S/.test(ch)){ titleEl.appendChild(brAt[ix]&&!card?document.createElement('br'):document.createTextNode(' ')); titleSpans.push(null); return; }
       var sp=document.createElement('span'); sp.className='c'; sp.textContent=ch; sp.setAttribute('data-i',ix); sp.style.setProperty('--d',((ix*0.11)%6).toFixed(2)+'s'); titleEl.appendChild(sp); titleSpans.push(sp); });
     titleEl.className=latin||hide?'':'kr '; fitTitleScroll();
+    var mine=!card&&!!(state.msg&&state.msg.trim()); document.body.classList.toggle('mine',mine); if(!mine&&!card&&document.body.classList.contains('lv')) setView(0);
     grownEl.textContent=countsText();
   }
   /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
@@ -854,14 +855,14 @@ function start(){
   /* the first card opened in this page load: a short tip under the letter icon, then it fades. Remembered in memory only */
   var lvTipped=false, lvTip=document.getElementById('lvTip');
   function showLvTip(){ if(lvTipped) return; lvTipped=true;
-    setTimeout(function(){ if(!document.body.classList.contains('opened')) return; lvTip.style.left=''; lvTip.style.removeProperty('--cx'); var t=lvTip.getBoundingClientRect(), over=Math.max(0,t.right-(W-8)); if(over){ lvTip.style.left=-over+'px'; lvTip.style.setProperty('--cx',(14+over)+'px'); t=lvTip.getBoundingClientRect(); } lvTip.classList.add('show'); var f=fromLineEl.textContent?fromLineEl:toLineEl, r=f.getBoundingClientRect(); if(t.left<r.right&&r.left<t.right&&t.bottom>r.top) document.body.classList.add('tipon'); },700);
+    setTimeout(function(){ if(!document.body.classList.contains('opened')&&!document.body.classList.contains('mine')) return; lvTip.style.left=''; lvTip.style.removeProperty('--cx'); var t=lvTip.getBoundingClientRect(), over=Math.max(0,t.right-(W-8)); if(over){ lvTip.style.left=-over+'px'; lvTip.style.setProperty('--cx',(14+over)+'px'); t=lvTip.getBoundingClientRect(); } lvTip.classList.add('show'); var f=fromLineEl.textContent?fromLineEl:toLineEl, r=f.getBoundingClientRect(); if(t.left<r.right&&r.left<t.right&&t.bottom>r.top) document.body.classList.add('tipon'); },700);
     setTimeout(function(){ lvTip.classList.remove('show'); document.body.classList.remove('tipon'); },4700); }
   function endCard(){ setView(0); camHold=false; card=null; locked=false; unmasking=false; renderTitle(); document.body.classList.remove('locked','opened','revealing'); toLine.textContent=''; fromLine.textContent=''; sendMode='send'; sendBtn.textContent=T('send'); tipAt=0; }
   /* after opening: tree or letter. The letter is read in place over the dimmed tree, never drawn a second time */
   var lvBtn=document.getElementById('lvBtn'), letterView=document.getElementById('letterView');
   function lvLabel(){ var on=document.body.classList.contains('lv'); lvBtn.setAttribute('aria-label',T(on?'lvTree':'lvOpen')); lvBtn.title=T(on?'lvTree':'lvOpen'); }
   function setView(v){
-    if(v){ letterView.style.bottom=Math.round(Hh-bottomEl.getBoundingClientRect().top+8)+'px'; document.getElementById('lvTo').textContent=toLine.textContent; document.getElementById('lvFrom').textContent=fromLine.textContent; document.getElementById('lvText').textContent=state.msg; }
+    if(v){ letterView.style.bottom=Math.round(Hh-bottomEl.getBoundingClientRect().top+8)+'px'; document.getElementById('lvTo').textContent=card?toLine.textContent:(state.to?'To. '+state.to:''); document.getElementById('lvFrom').textContent=card?fromLine.textContent:(state.from?'From. '+state.from:''); document.getElementById('lvText').textContent=state.msg; }
     document.body.classList.toggle('lv',!!v);
     lvLabel();
   }
@@ -878,7 +879,7 @@ function start(){
     linkBox.hidden=true; fNote.textContent=''; sheet.hidden=false; document.body.classList.add('composing');
     if(window.matchMedia&&matchMedia('(hover:hover)').matches){ try{(fTo.value?(fFrom.value?fMsg:fFrom):fTo).focus();}catch(e){} }
   }
-  function closeSheet(){ sheet.hidden=true; document.body.classList.remove('kbd','composing'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
+  function closeSheet(){ if(document.body.classList.contains('mine')&&!previewing) setTimeout(showLvTip,600); sheet.hidden=true; document.body.classList.remove('kbd','composing'); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} }
   /* Is the on-screen keyboard up? A field in the sheet has focus and the visible height is well below what it was without one. */
   var baseVH=0;
   function kbdState(){
@@ -944,7 +945,7 @@ function start(){
     var to=card?card.to:state.to, from=card?card.from:state.from, mono='"JetBrains Mono",ui-monospace,Menlo,monospace', kr=LETTER_FONT;
     c.textAlign='center'; c.textBaseline='alphabetic';
     function spaced(t,y,px,color,ls,font){ c.font='400 '+px+'px '+(font||mono+','+kr); c.fillStyle=color; try{ c.letterSpacing=ls+'px'; }catch(e){} c.fillText(t,KW/2,y); try{ c.letterSpacing='0px'; }catch(e){} }
-    var letter=mode===1&&!locked, R=null;
+    var letter=(mode===1||document.body.classList.contains('lv'))&&!locked, R=null;      /* the letter shown by the star or by the letter icon */
     if(letter){ try{ R=textRaster(); }catch(e){ R=null; } if(!R||!R.n) letter=false; }
     if(letter){
       /* the same lines, breaks and type as on screen, drawn crisp: ivory text, colour emoji keep their colours */
@@ -1024,7 +1025,7 @@ function start(){
     if(card){ setHint(''); return; }
     if(!sheet.hidden){ setHint(''); return; }
     if(!autoTried) setHint(T('touch'));
-    else if(mode===0&&!letterTapped&&(starTapped||Math.floor(time/8)%2===1)) setHint(T('letter'));
+    else if(mode===0&&!letterTapped&&!document.body.classList.contains('mine')&&(starTapped||Math.floor(time/8)%2===1)) setHint(T('letter'));
     else if(mode===0&&!starTapped) setHint(T('star'));
     else if(mode===0&&starTapped&&!bulbTapped&&uni.uMorph.value<0.05) setHint(T('bulb'));
     else setHint(''); }
