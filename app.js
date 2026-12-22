@@ -544,7 +544,7 @@ function start(){
     grownEl.textContent=countsText();
   }
   /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
-  function fitTitleScroll(){ titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+2); titleEl.scrollTop=0; }
+  function fitTitleScroll(){ titleEl.classList.remove('scroll'); titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+10); titleEl.scrollTop=0; }
   window.addEventListener('resize',function(){ fitTitleScroll(); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTitleScroll);
   function titleAt(e){ var t=document.elementFromPoint(e.clientX,e.clientY); if(!t||!t.getAttribute||t.parentNode!==titleEl) return -1; var ix=t.getAttribute('data-i'); return ix===null?-1:+ix; }
   titleEl.addEventListener('click',function(e){ if(locked||mode!==0||card) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });

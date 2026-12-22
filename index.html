@@ -208,8 +208,11 @@ body.lv #fly{opacity:0}
 body.lv #hint,body.lv #cue{opacity:0;visibility:hidden}   /* reading the letter: no "tap the star" over it */   /* the flying bits are DOM, above the canvas: they would poke through the letter */
 body.lv .bottom>.tofrom{visibility:hidden}
 /* one size whatever the length: a long message scrolls inside the title instead of shrinking */
-h1{max-height:min(26vh,220px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-h1.scroll{pointer-events:auto;touch-action:pan-y}
+/* Only a title that really overflows scrolls, and never with a scrollbar: a one-line title is 2px taller than its line box,
+   which was enough to put a scrollbar beside "Merry Christmas" on computers that always show them. The fade says there is more. */
+h1{max-height:min(26vh,220px);scrollbar-width:none}
+h1::-webkit-scrollbar{display:none}
+h1.scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;pointer-events:auto;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 h1.kr{font-family:"Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.05em;line-height:1.55;font-size:clamp(21px,5.8vw,28px)}
 h1:empty{display:none}
 body.reading h1{opacity:0}
