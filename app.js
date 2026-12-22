@@ -697,7 +697,9 @@ function start(){
   function firstGesture(){ if(autoTried) return; autoTried=true; setMusic(true); }
   /* touch pointerdown doesn't count as a user activation, so the context can stay suspended: retry on pointerup/click/touchend */
   function resumeAudio(){ if(!actx||actx.state==='running') return; try{ var rp=actx.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
-  ['pointerup','click','touchend'].forEach(function(ev){ document.addEventListener(ev,function(){ if(musicOn) resumeAudio(); },true); });
+  /* Music is on by default, and a browser lets it start only on a gesture: so the first tap or key ANYWHERE starts it, the header
+     icons and the settings menu included (opening settings first used to leave it off, with the switch reading OFF). */
+  ['pointerup','click','touchend','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(ev==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return; firstGesture(); if(musicOn) resumeAudio(); },true); });
   sndBtn.addEventListener('click',function(){ autoTried=true; setMusic(!musicOn); });
   var PENT=[72,74,76,79,81,84,86,88,91,93,96];
   function ring(h,vel){ if(!actx||!musicOn) return; var ix=Math.max(0,Math.min(PENT.length-1,Math.floor(h*PENT.length))); bell(PENT[ix],actx.currentTime+0.01,vel||0.22,2.4); }
