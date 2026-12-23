@@ -41,13 +41,13 @@ function track(name,params,once){
   window.gtag('config',GA_ID,{page_location:page,page_title:'Binary Christmas Tree',allow_google_signals:false,allow_ad_personalization_signals:false});
   var sc=document.createElement('script'); sc.async=true; sc.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(sc); gaOn=true;
 })();
-/* Cloudflare Web Analytics: page visits only, no events. Off until the site token (public, from the Cloudflare dashboard) is filled in.
-   Checked 2026-12-22 with a fake letter in the address: its script sends the page address without the ? and # parts.
+/* Cloudflare Web Analytics: page visits only, no events. The site token is public (it is in Cloudflare's own snippet); empty it to turn this off.
+   Checked 2026-12-23 with a fake letter in the address: its script sends the page address without the ? and # parts.
    spa:false so that a changed #fragment is not counted as another visit. */
-var CF_TOKEN='';
+var CF_TOKEN='974591d32e5b4c228da78107f0db5e01';
 (function(){
   if(!/^[0-9a-f]{32}$/.test(CF_TOKEN)||!/^https:$/.test(location.protocol)) return;
-  var sc=document.createElement('script'); sc.defer=true; sc.src='https://static.cloudflareinsights.com/beacon.min.js'; sc.setAttribute('data-cf-beacon',JSON.stringify({token:CF_TOKEN,spa:false})); document.head.appendChild(sc);
+  var sc=document.createElement('script'); sc.type='module'; sc.src='https://static.cloudflareinsights.com/beacon.min.js'; sc.setAttribute('data-cf-beacon',JSON.stringify({token:CF_TOKEN,spa:false})); document.head.appendChild(sc);
 })();
 
 var THEMES={
@@ -552,7 +552,7 @@ function start(){
     grownEl.textContent=countsText();
   }
   /* a title taller than its box scrolls: let touches reach it (letters still react to a tap, not to a scroll drag) */
-  function fitTitleScroll(){ titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+2); titleEl.scrollTop=0; }
+  function fitTitleScroll(){ titleEl.classList.remove('scroll'); titleEl.classList.toggle('scroll',titleEl.scrollHeight>titleEl.clientHeight+10); titleEl.scrollTop=0; }
   window.addEventListener('resize',function(){ fitTitleScroll(); }); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTitleScroll);
   function titleAt(e){ var t=document.elementFromPoint(e.clientX,e.clientY); if(!t||!t.getAttribute||t.parentNode!==titleEl) return -1; var ix=t.getAttribute('data-i'); return ix===null?-1:+ix; }
   titleEl.addEventListener('click',function(e){ if(locked||mode!==0||card) return; firstGesture(); var ix=titleAt(e); if(ix<0) return; selectChar(ix); });
@@ -705,7 +705,9 @@ function start(){
   function firstGesture(){ if(autoTried) return; autoTried=true; setMusic(true); }
   /* touch pointerdown doesn't count as a user activation, so the context can stay suspended: retry on pointerup/click/touchend */
   function resumeAudio(){ if(!actx||actx.state==='running') return; try{ var rp=actx.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
-  ['pointerup','click','touchend'].forEach(function(ev){ document.addEventListener(ev,function(){ if(musicOn) resumeAudio(); },true); });
+  /* Music is on by default, and a browser lets it start only on a gesture: so the first tap or key ANYWHERE starts it, the header
+     icons and the settings menu included (opening settings first used to leave it off, with the switch reading OFF). */
+  ['pointerup','click','touchend','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(ev==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||/^(Tab|Shift|Control|Alt|Meta|Escape)$/.test(e.key))) return; firstGesture(); if(musicOn) resumeAudio(); },true); });
   sndBtn.addEventListener('click',function(){ autoTried=true; setMusic(!musicOn); });
   var PENT=[72,74,76,79,81,84,86,88,91,93,96];
   function ring(h,vel){ if(!actx||!musicOn) return; var ix=Math.max(0,Math.min(PENT.length-1,Math.floor(h*PENT.length))); bell(PENT[ix],actx.currentTime+0.01,vel||0.22,2.4); }

@@ -23,9 +23,9 @@ three.js를 바꾸면 해시도 바꿔야 합니다:
 `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`
 
 ## Cloudflare Web Analytics
-- `app.js`의 `CF_TOKEN`을 채우면 켜집니다. `static.cloudflareinsights.com`의 스크립트 1개가 추가됩니다(Cloudflare가 수시로 갱신해 SRI를 걸지 않았습니다).
+- 켜져 있습니다(`app.js`의 `CF_TOKEN`, 비우면 꺼집니다). 토큰은 Cloudflare 스니펫에도 그대로 보이는 공개값입니다. `static.cloudflareinsights.com`의 스크립트 1개가 추가됩니다(Cloudflare가 수시로 갱신해 SRI를 걸지 않았습니다).
 - 방문만 셉니다. 별 클릭, 공유 같은 이벤트는 GA에만 있습니다.
-- 2026-12-22에 가짜 편지를 넣은 주소로 전송 내용을 확인했습니다(스크립트 버전 2026.10.1). 페이지 주소는 `?`와 `#` 뒤를 뺀 채로 나갑니다. 그래서 `utm_*`도 Cloudflare에는 보이지 않습니다.
+- 2026-12-23에 가짜 편지를 넣은 주소로 전송 내용을 확인했습니다(스크립트 버전 2026.10.1). 페이지 주소는 `?`와 `#` 뒤를 뺀 채로 나갑니다. 그래서 `utm_*`도 Cloudflare에는 보이지 않습니다.
 
 ## Google Analytics
 - `app.js`의 `GA_ID`와 `CF_TOKEN`이 모두 비어 있으면 외부 요청이 0건입니다. ID를 넣으면 `googletagmanager.com`의 gtag 로더 1개가 추가됩니다(동적 스크립트라 SRI 불가).

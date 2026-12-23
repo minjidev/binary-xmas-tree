@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Binary Christmas Tree</title>
-<meta name="description" content="0과 1로 만든 3D 크리스마스 트리. 메시지를 숨겨 보내면, 받는 사람이 별을 눌러 열어봅니다.">
+<title>크리스마스 카드 만들기 · 편지가 트리가 되는 카드 | Binary Christmas Card</title>
+<meta name="description" content="크리스마스 카드 만들기. 내가 쓴 편지가 반짝이는 트리가 되고, 링크로 보내면 받는 사람이 별을 눌러 숨겨둔 메시지를 열어요. 무료, 가입 없이 바로 만들기.">
 <meta property="og:title" content="트리가 도착했어요 · A tree arrived for you">
 <meta property="og:description" content="★ 별을 눌러 숨겨진 메시지를 열어보세요 · Tap the star to open the hidden message">
 <meta property="og:type" content="website">
@@ -110,7 +110,7 @@ body.locked #decode{display:none}
     <span class="anc"><button id="lvBtn" class="ic" type="button" aria-label="편지 다시 보기" title="편지 다시 보기"><svg class="i-open" aria-hidden="true"><use href="#i-open"/></svg><svg class="i-tree2" aria-hidden="true"><use href="#i-tree2"/></svg></button><span id="lvTip" aria-hidden="true">편지 다시 보기</span></span>
     <button id="saveBtn" class="ic" type="button" hidden aria-label="이미지로 저장하기" title="이미지로 저장하기"><svg aria-hidden="true"><use href="#i-save"/></svg></button>
     <span class="anc"><button id="setBtn" class="ic" type="button" aria-expanded="false" aria-controls="setMenu" aria-label="설정" title="설정"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
-      <div id="setMenu" hidden><div class="r"><span id="langRow">언어</span><button id="lang" type="button" aria-label="언어 / Language">EN</button></div><div class="r"><span id="musicRow">음악</span><button id="snd" type="button" aria-pressed="false" aria-label="크리스마스 음악 켜기/끄기">♪ OFF</button></div></div></span>
+      <div id="setMenu" hidden><div class="r"><span id="langRow">언어</span><button id="lang" type="button" aria-label="언어 / Language">EN</button></div><div class="r"><span id="musicRow">음악</span><button id="snd" type="button" aria-pressed="true" aria-label="크리스마스 음악 켜기/끄기">♪ ON</button></div></div></span>
   </div><div id="decode" aria-live="off"></div></div>
 </header>
 
@@ -208,8 +208,11 @@ body.lv #fly{opacity:0}
 body.lv #hint,body.lv #cue{opacity:0;visibility:hidden}   /* reading the letter: no "tap the star" over it */   /* the flying bits are DOM, above the canvas: they would poke through the letter */
 body.lv .bottom>.tofrom{visibility:hidden}
 /* one size whatever the length: a long message scrolls inside the title instead of shrinking */
-h1{max-height:min(26vh,220px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-h1.scroll{pointer-events:auto;touch-action:pan-y}
+/* Only a title that really overflows scrolls, and never with a scrollbar: a one-line title is 2px taller than its line box,
+   which was enough to put a scrollbar beside "Merry Christmas" on computers that always show them. The fade says there is more. */
+h1{max-height:min(26vh,220px);scrollbar-width:none}
+h1::-webkit-scrollbar{display:none}
+h1.scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;pointer-events:auto;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 h1.kr{font-family:"Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.05em;line-height:1.55;font-size:clamp(21px,5.8vw,28px)}
 h1:empty{display:none}
 body.reading h1{opacity:0}
