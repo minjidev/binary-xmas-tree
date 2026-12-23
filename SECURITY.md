@@ -22,8 +22,13 @@
 three.js를 바꾸면 해시도 바꿔야 합니다:
 `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`
 
+## Cloudflare Web Analytics
+- 켜져 있습니다(`app.js`의 `CF_TOKEN`, 비우면 꺼집니다). 토큰은 Cloudflare 스니펫에도 그대로 보이는 공개값입니다. `static.cloudflareinsights.com`의 스크립트 1개가 추가됩니다(Cloudflare가 수시로 갱신해 SRI를 걸지 않았습니다).
+- 방문만 셉니다. 별 클릭, 공유 같은 이벤트는 GA에만 있습니다.
+- 2026-12-23에 가짜 편지를 넣은 주소로 전송 내용을 확인했습니다(스크립트 버전 2026.10.1). 페이지 주소는 `?`와 `#` 뒤를 뺀 채로 나갑니다. 그래서 `utm_*`도 Cloudflare에는 보이지 않습니다.
+
 ## Google Analytics
-- `app.js`의 `GA_ID`가 비어 있으면 외부 요청이 0건입니다. ID를 넣으면 `googletagmanager.com`의 gtag 로더 1개가 추가됩니다(동적 스크립트라 SRI 불가).
+- `app.js`의 `GA_ID`와 `CF_TOKEN`이 모두 비어 있으면 외부 요청이 0건입니다. ID를 넣으면 `googletagmanager.com`의 gtag 로더 1개가 추가됩니다(동적 스크립트라 SRI 불가).
 - 보내는 것: fragment를 뺀 페이지 주소(+`utm_*`만), 이벤트 이름, 고정 어휘 파라미터(`role`, `method`, `theme`, `lang`).
 - 보내지 않는 것: 메시지, 이름, 링크, 글자 수.
 - GA4 관리 화면에서 **향상된 측정 → 페이지 조회 → "브라우저 방문 기록 이벤트에 따른 페이지 변경"을 끄세요.** 켜 두면 GA가 주소를 직접 읽어 보낼 수 있습니다.
@@ -36,7 +41,7 @@ Cloudflare Pages·Netlify로 옮기면 저장소 루트에 `_headers` 파일을 
 
 ```
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

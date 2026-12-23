@@ -41,6 +41,14 @@ function track(name,params,once){
   window.gtag('config',GA_ID,{page_location:page,page_title:'Binary Christmas Tree',allow_google_signals:false,allow_ad_personalization_signals:false});
   var sc=document.createElement('script'); sc.async=true; sc.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(sc); gaOn=true;
 })();
+/* Cloudflare Web Analytics: page visits only, no events. The site token is public (it is in Cloudflare's own snippet); empty it to turn this off.
+   Checked 2026-12-23 with a fake letter in the address: its script sends the page address without the ? and # parts.
+   spa:false so that a changed #fragment is not counted as another visit. */
+var CF_TOKEN='974591d32e5b4c228da78107f0db5e01';
+(function(){
+  if(!/^[0-9a-f]{32}$/.test(CF_TOKEN)||!/^https:$/.test(location.protocol)) return;
+  var sc=document.createElement('script'); sc.type='module'; sc.src='https://static.cloudflareinsights.com/beacon.min.js'; sc.setAttribute('data-cf-beacon',JSON.stringify({token:CF_TOKEN,spa:false})); document.head.appendChild(sc);
+})();
 
 var THEMES={
   evergreen:{a:'#2f7d57',b:'#b9dcae',g:'#f1d08a',o:['#e2574c','#f1d08a','#fff1d6'],s:'#fbeccb',snow:'#dbe9d8'},

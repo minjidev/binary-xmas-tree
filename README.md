@@ -79,6 +79,7 @@ https://…/#b-<base64url( to ␟ from ␟ msg ␟ themeIndex )>
 - 편지는 서버로 가지 않습니다. `#` 뒤는 브라우저가 서버에 보내지 않는 부분입니다.
 - **링크를 가진 사람은 누구나 편지를 읽을 수 있습니다.** 인코딩일 뿐 암호화가 아닙니다.
 - 카드가 브라우저에 저장하는 것은 언어 선택 하나입니다. Google Analytics는 방문자를 구분하는 `_ga` 쿠키를 따로 저장합니다.
+- Cloudflare Web Analytics도 켜져 있습니다(`app.js`의 `CF_TOKEN`). 방문만 세고, 페이지 주소는 `?`와 `#` 뒤를 뺀 채로 보냅니다.
 - Google Analytics가 켜져 있습니다(`app.js`의 `GA_ID`). 메시지, 이름, 링크는 보내지 않고, 페이지 주소도 `#` 뒤를 뺀 채로 보냅니다(`utm_*` 꼬리표는 남깁니다). 자세한 내용은 [SECURITY.md](SECURITY.md).
 
 ## 사용한 것
