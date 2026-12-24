@@ -51,6 +51,7 @@ One `THREE.Points` with a custom `ShaderMaterial`; each point is a `0`, `1` or g
 - The readable letter is a plane (`glowMesh`) sampling `sharpTex`, drawn from the same canvas layout the bit targets come from, so text and bits cannot drift apart. Colour emoji keep their own colours; plain text is tinted ivory.
 - `textRaster()` caches the costly half of `buildText()` (line layout, rasterising, `getImageData` on a `willReadFrequently` canvas) and `prewarmText()` runs it in idle time after the intro, so the star tap does not freeze phones.
 - Camera framing is computed from the free screen area in `layoutCam()`. On phones with the compose sheet open the frame loop fits the whole tree above `#cardForm`, measured from `visualViewport.offsetTop` because iOS pushes the page up when the keyboard opens. `body.kbd` is the compact form while the keyboard is up; `body.composing` hides the page's bottom block, which would otherwise show through iOS's keyboard bar.
+- First look: once per browser (`bt-seen`), on the start screen only, the default words turn into their own bits and fly to the garland (`startLook`, `tickLook`, `endLook`). Never before a card, with reduced motion, or without WebGL. To see it again, delete `bt-seen`.
 - No WebGL: `start()` swaps `THREE.WebGLRenderer` for `flatRenderer()` (2D tree, `body.flat`) and every feature keeps working.
 
 ## Rules that are easy to break
@@ -59,7 +60,7 @@ One `THREE.Points` with a custom `ShaderMaterial`; each point is a `0`, `1` or g
 - **`THEME_KEYS` order in `card.js` is part of the link format.** Never reorder or remove entries; append only.
 - **Old links must keep opening.** Both `#c-<hex>` and `#b-<base64url>`; `tests/card.test.js` has a compatibility group. Do not loosen or tighten `readCard` without adding a test.
 - **User text reaches the DOM only through `textContent`, `value` or canvas `fillText`.** No `innerHTML`, no `eval`, no user data in CSS or GLSL. No `console.*` output.
-- **Nothing typed is stored or sent.** `localStorage` holds only `bt-lang`. GA events go through `track()`, which drops any parameter that is not in `PARAM_VALUES`. `page_location` is sent without the fragment.
+- **Nothing typed is stored or sent.** `localStorage` holds only `bt-lang` and `bt-seen` (`1` once the first look has played or been skipped). GA events go through `track()`, which drops any parameter that is not in `PARAM_VALUES`. `page_location` is sent without the fragment.
 - **CSP**: scripts are `'self'` plus the gtag loader and the Cloudflare Web Analytics beacon (`CF_TOKEN`). Adding an inline script, a new external host or a `style` from another origin will break silently in production. If `vendor/three.min.js` changes, recompute the hash: `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`.
 - **Do not put statements between an `if {}` and its `else`**, and keep string literals on one line: past patch scripts broke the file both ways. Always run `node --check`.
 - **Mobile input**: `scrub()` must not rewrite a field during IME composition (`el.__ime`), or Hangul input breaks. Enter/Escape handlers check `e.isComposing`.

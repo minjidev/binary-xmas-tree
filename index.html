@@ -48,7 +48,7 @@ html,body{height:100%;margin:0;overscroll-behavior:none;background:var(--bg);col
 .letter .fine.priv{display:block;margin-top:6px;opacity:.9}
 </style>
 </head>
-<body data-theme="ember">
+<body data-theme="ember" class="boot">
 
 <style>
 #glow{position:fixed;inset:0;background-color:var(--tint);transition:background-color 1.2s ease;
@@ -298,6 +298,15 @@ body.composing .bottom,body.composing .hint{visibility:hidden}
 #f-link{width:100%;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:8px;color:var(--ink);font:400 16px/1.3 var(--mono);padding:9px 10px;outline:none;margin-top:8px}
 #linkBox{display:flex;flex-direction:column;gap:8px}
 #f-note{color:var(--acc)}
+/* first look (once per browser): the start screen's words and buttons wait until the tree stands. boot: they stay unseen until app.js
+   has decided, so they do not flash first; if it never runs they come in by themselves */
+#look{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;transition:opacity .5s;touch-action:none}
+#skip{position:fixed;left:50%;transform:translateX(-50%);bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));z-index:6;background:none;border:0;padding:14px 18px;font:400 13px/1 "Diphylleia","AppleMyungjo",serif;letter-spacing:.06em;color:var(--dim);cursor:pointer}
+#skip[hidden]{display:none}
+.bottom{transition:opacity .9s ease}
+body.looking .bottom,body.looking .hint,body.looking #cue{opacity:0!important;pointer-events:none;transition:none}
+body.boot .bottom{animation:boot .4s 3s both}
+@keyframes boot{from{opacity:0}to{opacity:1}}
 #cue{position:fixed;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:2}
 #cue i{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:1px solid var(--acc);animation:ring 2.6s ease-out infinite}
 #cue i+i{display:none}
@@ -329,6 +338,7 @@ body.locked #lead,body.revealing #lead,body.opened #lead,body.mine #lead,body.re
 <button id="pv" type="button" hidden><span id="pvTxt">받는 사람 화면 미리보기 중 </span><b id="pvBack">돌아가기 ↩</b></button>
 <div id="bad" hidden role="alert"></div>
 <div id="fly" aria-hidden="true"></div>
+<button id="skip" type="button" hidden>건너뛰기</button>
 <div id="lift" aria-hidden="true"></div>
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
