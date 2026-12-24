@@ -726,12 +726,26 @@ function start(){
     starMat.color.lerp(target.star,f); suni.uCol.value.lerp(target.snow,f); }
 
   /* ---------- sizing ---------- */
-  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
+  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,slowRun=0,tryStep=0,tryFrom=1,tryAvg=0,keptAvg=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
+  /* Phones draw at their own resolution (up to 3x): the digits are about 10px tall and turn to mush when stretched. */
+  function dprCap(){ return Math.min(window.devicePixelRatio||1,MOBILE&&!flat?3:2); }
+  function setDpr(){ var dpr=Math.max(0.75,dprCap()*dprScale); renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false); uni.uPx.value=Hh*dpr*0.5/Math.tan(camera.fov*Math.PI/360); }
+  /* A slow frame rate is not proof of a slow GPU: Low Power Mode and some in-app browsers hold every page at 30fps.
+     So the lowest resolution (1.5x) is first tried for under a second. If frames do not get clearly shorter, the old one comes back
+     and is left alone unless things get much worse. If they do, a middle one is tried, and the lowest is kept only when that is slow too. */
+  function tuneDpr(avg){
+    var low=Math.min(1,1.5/dprCap());
+    if(tryStep===1){ if(avg<tryAvg*0.85){ tryStep=2; dprScale=Math.max(low,tryFrom*0.7); } else { tryStep=0; dprScale=tryFrom; keptAvg=tryAvg; } setDpr(); return; }
+    if(tryStep===2){ tryStep=0; if(avg>0.025&&dprScale>low){ dprScale=low; setDpr(); } return; }
+    if(avg<=0.025||(keptAvg&&avg<keptAvg*1.3)||dprScale<=low+0.001){ slowRun=0; return; }
+    if(++slowRun<2) return;      /* one slow stretch can be a hiccup */
+    slowRun=0; tryStep=1; tryFrom=dprScale; tryAvg=avg; dprScale=low; setDpr();
+  }
   function resize(){
-    var ow=W, oh=Hh; W=window.innerWidth||1; Hh=window.innerHeight||1; var dpr=Math.max(0.75,Math.min(window.devicePixelRatio||1,2)*dprScale);
-    renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false);
+    var ow=W, oh=Hh; W=window.innerWidth||1; Hh=window.innerHeight||1;
+    setDpr();
     camera.aspect=W/Hh; camera.updateProjectionMatrix();
-    uni.uAspect.value=W/Hh; uni.uPx.value=Hh*dpr*0.5/Math.tan(camera.fov*Math.PI/360);
+    uni.uAspect.value=W/Hh;
     layoutCam(true);
     if(mode===1&&(textBox||W<Hh)&&(W!==ow||Hh!==oh)) buildText();      /* the text was placed in pixels: place it again for the new screen */
   }
@@ -1115,7 +1129,7 @@ function start(){
   function ignite(){ starLit=1; starKick=1.7; v3.copy(star.position); pulseAt(v3); arp([79,84,88,91],0.1,0.07); grownEl.textContent=countsText(); if(!locked) demoLeft=Math.min(chars.length,22); decodeIdx=0; decodeAt=time+0.9; }
   function frame(now){
     var rawDt=(now-last)/1000, dt=Math.min(0.05,rawDt); last=now; time+=dt;
-    if(rawDt<0.5&&time>3.5){ slowAcc+=rawDt; if(++slowN>=50){ if(slowAcc/slowN>0.025&&dprScale>0.6){ dprScale=Math.max(0.6,dprScale*0.8); resize(); } slowAcc=0; slowN=0; } }
+    if(rawDt<0.5&&time>3.5){ slowAcc+=rawDt; if(++slowN>=(tryStep?22:50)||slowAcc>1.5){ tuneDpr(slowAcc/slowN); slowAcc=0; slowN=0; } }
     if(rzDirty||((window.innerWidth||1)!==W||(window.innerHeight||1)!==Hh)&&!kbdOpen()){ rzDirty=false; resize(); }
     sheetK+=((sheet.hidden?0:1)-sheetK)*Math.min(1,dt*4);
     baseDist+=(baseDistT-baseDist)*Math.min(1,dt*5); lookY+=(lookYT-lookY)*Math.min(1,dt*5);

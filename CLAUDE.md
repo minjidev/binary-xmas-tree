@@ -49,6 +49,7 @@ One `THREE.Points` with a custom `ShaderMaterial`; each point is a `0`, `1` or g
 - The readable letter is a plane (`glowMesh`) sampling `sharpTex`, drawn from the same canvas layout the bit targets come from, so text and bits cannot drift apart. Colour emoji keep their own colours; plain text is tinted ivory.
 - `textRaster()` caches the costly half of `buildText()` (line layout, rasterising, `getImageData` on a `willReadFrequently` canvas) and `prewarmText()` runs it in idle time after the intro, so the star tap does not freeze phones.
 - Camera framing is computed from the free screen area in `layoutCam()`. On phones with the compose sheet open the frame loop fits the whole tree above `#cardForm`, measured from `visualViewport.offsetTop` because iOS pushes the page up when the keyboard opens. `body.kbd` is the compact form while the keyboard is up; `body.composing` hides the page's bottom block, which would otherwise show through iOS's keyboard bar.
+- Drawing resolution: up to 3x on phones, 2x elsewhere. `tuneDpr()` lowers it only as a trial and puts it back if frames do not get shorter, because Low Power Mode caps every page at 30fps.
 - No WebGL: `start()` swaps `THREE.WebGLRenderer` for `flatRenderer()` (2D tree, `body.flat`) and every feature keeps working.
 
 ## Rules that are easy to break
