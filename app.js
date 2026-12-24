@@ -1093,6 +1093,7 @@ function start(){
     if(card){ setHint(''); return; }
     if(!sheet.hidden){ setHint(''); return; }
     if(!autoTried) setHint(T('touch'));
+    else if(look) setHint('');      /* the other tips point at things the first look is still covering */
     else if(mode===0&&!letterTapped&&!document.body.classList.contains('mine')&&(starTapped||Math.floor(time/8)%2===1)) setHint(T('letter'));
     else if(mode===0&&!starTapped) setHint(T('star'));
     else if(mode===0&&starTapped&&!bulbTapped&&uni.uMorph.value<0.05) setHint(T('bulb'));
@@ -1156,7 +1157,7 @@ function start(){
      Seen from afar the digits read as light, so a newcomer never learns that the tree is made of what was written. Once per browser,
      on the start screen only (never before a letter: it would give the message away), a greeting is typed under a tree whose lights
      are low. Its letters go in one by one; where each lands it unspools into its own bits along the garland and the light spreads
-     from there. Two short captions say it in words. A tap anywhere, Escape or the button skips it. */
+     from there. Two short captions say it in words. The button or Escape skips it; a tap on the screen only starts the music. */
   var lookGlow=1, look=false, lookReady=false, lookT=0, lookC=null, lookX=null, lookL=[], skipBtn=document.getElementById('skip'), capEl=document.getElementById('cap'), capNow='', TL={};
   function lookLayout(){
     var dp=Math.min(window.devicePixelRatio||1,2); lookC.width=Math.round(W*dp); lookC.height=Math.round(Hh*dp); lookC.__w=W; lookC.__h=Hh; lookC.__d=dp; lookL=[];
@@ -1184,7 +1185,8 @@ function start(){
     look=true; lookGlow=0.3; lookReady=false; lookT=0; building=false; uni.uMorph.value=0; starLit=0.05; uni.uLookOn.value=1; for(var i=0;i<16;i++) uni.uLit.value[i].set(0,-99,0,0);
     document.body.classList.add('looking'); skipBtn.hidden=false; capEl.textContent='';
     lookC=document.createElement('canvas'); lookC.id='look'; lookC.setAttribute('aria-hidden','true'); document.body.appendChild(lookC); lookX=lookC.getContext('2d');
-    lookC.addEventListener('click',function(){ endLook(); }); skipBtn.addEventListener('click',function(){ firstGesture(); endLook(); }); document.addEventListener('keydown',lookKey);
+    /* a tap on the screen is how the music starts (see firstGesture), so it must not end this: only the button and Escape skip */
+    skipBtn.addEventListener('click',function(){ endLook(); }); document.addEventListener('keydown',lookKey);
     function go(){ if(look&&!lookReady){ lookLayout(); lookReady=true; } }
     /* wait for the faces, but not for long */
     try{ Promise.all([document.fonts.load('400 40px "Diphylleia"',T('lookSay')+T('look1')+T('look2')),document.fonts.load('400 40px '+getComputedStyle(titleEl).fontFamily,T('lookSay')),document.fonts.load('700 28px "JetBrains Mono"','01')]).then(go,go); }catch(e){ go(); } setTimeout(go,1200);

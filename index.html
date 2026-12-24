@@ -302,12 +302,12 @@ body.composing .bottom,body.composing .hint{visibility:hidden}
 /* first look (once per browser): the start screen's words and buttons wait until the tree stands. boot: they stay unseen until app.js
    has decided, so they do not flash first; if it never runs they come in by themselves */
 #look{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;transition:opacity .5s;touch-action:none}
-#skip{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:6;background:none;border:0;padding:14px 18px;font:400 13px/1 "Diphylleia","AppleMyungjo",serif;letter-spacing:.06em;color:var(--dim);cursor:pointer}
+#skip{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:6;background:none;border:0;padding:14px 18px;font:400 13px/1 "Diphylleia","AppleMyungjo",serif;letter-spacing:.06em;color:var(--ink);opacity:.72;cursor:pointer}
 #skip[hidden]{display:none}
 #cap{position:fixed;left:0;right:0;z-index:6;margin:0;text-align:center;font:400 17px/1.6 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.06em;color:var(--acc);opacity:0;transform:translateY(5px);transition:opacity .28s,transform .5s;pointer-events:none;text-shadow:0 0 10px #000,0 0 4px #000}
 #cap.on{opacity:1;transform:none}
 .bottom{transition:opacity .9s ease}
-body.looking .bottom,body.looking .hint,body.looking #cue{opacity:0!important;pointer-events:none;transition:none}
+body.looking .bottom,body.looking #cue{opacity:0!important;pointer-events:none;transition:none}
 body.boot .bottom{animation:boot .4s 3s both}
 @keyframes boot{from{opacity:0}to{opacity:1}}
 #cue{position:fixed;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:2}
