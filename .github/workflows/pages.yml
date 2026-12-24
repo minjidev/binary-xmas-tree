@@ -26,6 +26,8 @@ jobs:
         run: |
           sed -i -E 's#(src|href)="(app\.js|card\.js|fonts/fonts\.css)"#\1="\2?v='"${GITHUB_SHA::8}"'"#g' index.html
           grep -c "?v=${GITHUB_SHA::8}" index.html
+      - name: Make the English page from index.html
+        run: node tools/make-en.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

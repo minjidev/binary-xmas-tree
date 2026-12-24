@@ -34,7 +34,9 @@ Deploy: pushing to `main` runs `.github/workflows/pages.yml`, which stamps `app.
 | `vendor/three.min.js` | three.js r128, pinned by `integrity` in `index.html`. |
 | `fonts/` | Self-hosted woff2 + `fonts.css`. Diphylleia is ~90 unicode-range woff2 slices from `@fontsource/diphylleia` plus `diphylleia-extra` (symbols and combining marks the package leaves out). Text drawn on a canvas must go through `warmFont(text)` first, so its slices are loaded. |
 | `tests/` | `card.test.js` (node). There are no browser tests. |
-| `.github/workflows/pages.yml` | Pages deploy with the `?v=` stamp. |
+| `tools/make-en.js` | Writes `en/index.html` (English head and words, for English searches) from `index.html` and `STR`. Runs in the deploy, after the stamp; `en/` is git-ignored. It stops the deploy if a tag it rewrites is missing, so run it after editing the head. Card links made on `/en/` use the main address (`HOME_PATH`). |
+| `robots.txt`, `sitemap.xml`, `icon*` | For search engines and tabs. |
+| `.github/workflows/pages.yml` | Pages deploy: the `?v=` stamp, then the English page. |
 
 `app.js` sections are marked with `/* ---------- name ---------- */` comments: glyph atlas, geometry, binary snow, star, message → garland bits, bits → letters, modes, music box, theme, sizing, interaction, send as a card, language, backdrop, countdown, loop.
 
@@ -62,7 +64,7 @@ One `THREE.Points` with a custom `ShaderMaterial`; each point is a `0`, `1` or g
 - **CSP**: scripts are `'self'` plus the gtag loader and the Cloudflare Web Analytics beacon (`CF_TOKEN`). Adding an inline script, a new external host or a `style` from another origin will break silently in production. If `vendor/three.min.js` changes, recompute the hash: `openssl dgst -sha384 -binary vendor/three.min.js | openssl base64 -A`.
 - **Do not put statements between an `if {}` and its `else`**, and keep string literals on one line: past patch scripts broke the file both ways. Always run `node --check`.
 - **Mobile input**: `scrub()` must not rewrite a field during IME composition (`el.__ime`), or Hangul input breaks. Enter/Escape handlers check `e.isComposing`.
-- **Every path in the page stays relative** (`app.js`, `fonts/…`, `og.png`), never `/…`: the site has lived under `/binary-xmas-tree/` and now at the domain root, and relative paths work in both. Only the `og:*`, `twitter:image` and `canonical` tags hold the absolute domain; change them together if the domain ever changes.
+- **Every path in the page stays relative** (`app.js`, `fonts/…`, `og.png`), never `/…`: the site has lived under `/binary-xmas-tree/` and now at the domain root, and relative paths work in both. Only the `og:*`, `twitter:image`, `canonical` and `hreflang` tags, `robots.txt`, `sitemap.xml` and `tools/make-en.js` hold the absolute domain; change them together if the domain ever changes.
 - **Keep `src="app.js"`, `src="card.js"` and `href="fonts/fonts.css"` exactly like that in `index.html`**: the deploy step's `sed` matches those strings to add `?v=`.
 
 ## Test hooks
