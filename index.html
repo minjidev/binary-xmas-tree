@@ -11,6 +11,9 @@
 <meta property="og:description" content="★ 별을 눌러 숨겨진 메시지를 열어보세요 · Tap the star to open the hidden message">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://binarychristmascard.com/">
+<link rel="alternate" hreflang="ko" href="https://binarychristmascard.com/">
+<link rel="alternate" hreflang="en" href="https://binarychristmascard.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://binarychristmascard.com/">
 <meta property="og:url" content="https://binarychristmascard.com/">
 <meta property="og:image" content="https://binarychristmascard.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +21,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://binarychristmascard.com/og.png">
 <meta name="theme-color" content="#04070a">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{--bg:#04070a;--tint:#0f4a30;--ink:#eef6ea;--dim:rgba(238,246,234,.52);--acc:#f6d48c;--b1:#ee6a5c;--b2:#f6d48c;--b3:#fff1d6;
@@ -304,11 +309,16 @@ body.lite #more,body.lite #moreBtn,body.lite #snd,body.lite #sendBtn,body.lite #
 body.flat.reading h1{opacity:1}
 body.flat #cue{display:none!important}
 #liteMsg{white-space:pre-line;font:400 clamp(22px,6.5vw,34px)/1.4 "Diphylleia","AppleMyungjo",serif;color:var(--ink);text-align:center;text-shadow:0 0 24px color-mix(in srgb,var(--acc) 50%,transparent);max-width:86vw;word-break:keep-all}
-#err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;font-size:13px;color:var(--dim)}
+/* the one line that says what this is; only on the start screen, never beside a letter */
+#lead{margin:-4px 0 4px;flex-basis:100%;font:400 14px/1.7 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.04em;color:color-mix(in srgb,var(--ink) 74%,transparent);text-align:center;text-wrap:balance;word-break:keep-all;text-shadow:0 0 10px #000,0 0 4px #000;pointer-events:none!important}
+#lead span{display:inline-block}      /* a line breaks between the two sentences, not inside one */
+body.locked #lead,body.revealing #lead,body.opened #lead,body.mine #lead,body.reading #lead{display:none}
+@media (max-height:480px){ #lead{display:none} }
 </style>
 <main class="bottom">
   <div id="toLine" class="tofrom"></div>
   <h1 id="title">Merry Christmas</h1>
+  <p id="lead"><span id="lead1">편지를 쓰면 트리가 돼요.</span> <span id="lead2">별을 누르면 다시 편지가 되고요.</span></p>
   <div id="grown"></div>
   <div id="fromLine" class="tofrom"></div>
   <label class="msg" hidden><input id="msg" type="text" maxlength="120" tabindex="-1" aria-hidden="true"></label>
@@ -354,7 +364,6 @@ body.flat #cue{display:none!important}
     </div>
   </form>
 </div>
-<div id="err">이 브라우저에서는 WebGL을 사용할 수 없어 트리를 그리지 못했어요.</div>
 
 <script src="vendor/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"></script>
 <script src="card.js"></script>

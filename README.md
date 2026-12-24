@@ -51,6 +51,9 @@ fonts/                Diphylleia · Instrument Serif · JetBrains Mono
 og.png                링크 미리보기 이미지 (1200×630)
 tests/card.test.js    링크 검증 테스트 (node)
 tests/input.test.js   한/영 입력 처리 테스트 (node)
+tools/make-en.js      영어 페이지(/en/)를 index.html에서 만드는 스크립트 (배포 때 실행)
+robots.txt, sitemap.xml   검색엔진용
+icon.svg, icon-*.png  사이트 아이콘
 SECURITY.md           보안·개인정보 메모
 .github/workflows/    Pages 배포
 ```

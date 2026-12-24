@@ -3,21 +3,23 @@
 var DEFAULT_MSG='Merry Christmas';
 var state={msg:'',theme:'ember',to:'',from:'',lang:'ko'};
 var STR={
-  ko:{home:'처음 화면으로',touch:'소리를 켜고 화면을 터치해 보세요 ♪',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
+  ko:{home:'처음 화면으로',lead1:'편지를 쓰면 트리가 돼요.',lead2:'별을 누르면 다시 편지가 되고요.',touch:'소리를 켜고 화면을 터치해 보세요 ♪',star:'★ 별을 눌러보세요',bulb:'전구를 눌러보세요',letter:'아래 편지의 글자를 눌러보세요',
       send:'트리 편지 쓰기 →',reply:'답장하기 →',open:'★ 메시지 열어보기',save:'이미지로 저장하기',
       pv:'받는 사람 화면 미리보기 중',ksTip:'이미지를 길게 눌러 사진에 저장하세요',pvBack:'돌아가기 ↩',bad:'링크가 올바르지 않아요. 보낸 사람에게 링크를 다시 받아 주세요.',priv:'링크를 가진 사람은 누구나 이 편지를 읽을 수 있어요.',lost:'화면이 멈췄다면 페이지를 새로고침해 주세요.',forYou:'당신에게 도착한 트리',toPh:'받는 사람',fromPh:'보내는 사람',
       close:'닫기',lvOpen:'편지 다시 보기',lvTree:'트리 보기',settings:'설정',langRow:'언어',musicRow:'음악',preview:'미리보기',copy:'링크 복사하기',share:'크리스마스 카드 보내기',copied:'복사 완료 ✓',
       manual:'링크를 길게 눌러 복사한 뒤 카톡·DM에 붙여넣으세요.',toNeed:'적어 주세요',fromNeed:'적어 주세요',other:'EN'},
-  en:{home:'Back to the start',touch:'Sound on, then tap anywhere ♪',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
+  en:{home:'Back to the start',lead1:'Your letter becomes a tree.',lead2:'Tap the star, and it is a letter again.',touch:'Sound on, then tap anywhere ♪',star:'★ Tap the star',bulb:'Tap a bulb',letter:'Tap a letter in the note below',
       send:'Make a card →',reply:'Reply →',open:'★ Open the message',save:'Save as image',
       pv:'Previewing what they will see',ksTip:'Press and hold the image to save it to Photos',pvBack:'Back ↩',bad:'This link is not valid. Ask the sender for the link again.',priv:'Anyone who has the link can read this letter.',lost:'If the picture froze, please reload the page.',forYou:'A tree for you',toPh:'Their name',fromPh:'Your name',
       close:'Close',lvOpen:'Read the letter again',lvTree:'Back to the tree',settings:'Settings',langRow:'Language',musicRow:'Music',preview:'Preview',copy:'Copy link',share:'Send the Christmas card',copied:'Copied ✓',
       manual:'Press and hold the link to copy it, then paste it into a chat.',toNeed:'Required',fromNeed:'Required',other:'한국어'}
 };
-function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
+/* /en/ is the same page with an English head, for search engines. Card links and the address on a saved image always use the main address. */
+var EN_PAGE=/\/en\/(index\.html)?$/.test(location.pathname), HOME_PATH=location.pathname.replace(/\/en\/(index\.html)?$/,'/');
+function pickLang(saved){ var l=saved; try{ l=l||localStorage.getItem('bt-lang'); }catch(e){} if(l!=='ko'&&l!=='en') l=!EN_PAGE&&/^ko/i.test(navigator.language||'')?'ko':'en'; return l; }
 /* The card codec and every check on what arrives in the link live in card.js. */
 var MAXLEN=Card.MAXLEN, THEME_KEYS=Card.THEME_KEYS, clip=Card.clip;
-var SHARE_BASE=location.origin+location.pathname;      /* links always point back at this page: no other destination exists */
+var SHARE_BASE=location.origin+HOME_PATH;      /* links always point back at this page: no other destination exists */
 function hashNow(){ var h=''; try{ h=String(location.hash||''); }catch(e){} return h; }
 
 /* ---------- analytics (Google Analytics 4) ----------
@@ -985,7 +987,7 @@ function start(){
     if(to) spaced('To. '+to,from?222:190,40,acc,2,kr);
     var bs=''; for(var q=0;q<Math.min(40,msgBits.length);q++){ bs+=msgBits[q]; if(q%8===7) bs+=' '; }
     c.globalAlpha=0.5; var by=1830; spaced(bs.trim()+(msgBits.length>40?' …':''),by,24,ink,2);
-    if(EXTERNAL) spaced(location.host+location.pathname.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
+    if(EXTERNAL) spaced(location.host+HOME_PATH.replace(/\/(index\.html)?$/,''),by+42,22,ink,3); c.globalAlpha=1;
     return out;
   }
   window.__keepsake=makeKeepsake;
@@ -1073,7 +1075,7 @@ function start(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!e.isComposing&&!setMenu.hidden) setMenuOpen(false,true); });
   [langBtn,sndBtn].forEach(function(b){ b.addEventListener('click',function(){ setMenuOpen(false,true); }); });
   function applyLang(){
-    document.documentElement.lang=L(); langBtn.textContent=T('other');
+    document.documentElement.lang=L(); ['lead1','lead2'].forEach(function(k){ document.getElementById(k).textContent=T(k); }); langBtn.textContent=T('other');
     sendBtn.textContent=T(sendMode); document.getElementById('openBtn').textContent=T('open'); saveBtn.setAttribute('aria-label',T('save')); saveBtn.title=T('save'); pvTxt.textContent=T('pv')+' '; pvBack.textContent=T('pvBack'); privEl.textContent=T('priv'); if(!badEl.hidden) badEl.textContent=T('bad');
     fTo.placeholder=T(fTo.getAttribute('aria-invalid')==='true'?'toNeed':'toPh'); fFrom.placeholder=T(fFrom.getAttribute('aria-invalid')==='true'?'fromNeed':'fromPh');
     document.getElementById('sheetClose').textContent=T('close'); lvLabel(); lvTip.textContent=T('lvOpen'); setBtn.setAttribute('aria-label',T('settings')); homeEl.setAttribute('aria-label',T('home')); homeEl.title=T('home'); setBtn.title=T('settings'); document.getElementById('langRow').textContent=T('langRow'); document.getElementById('musicRow').textContent=T('musicRow'); pvBtn.textContent=T('preview'); makeBtn.textContent=sendLabel();
