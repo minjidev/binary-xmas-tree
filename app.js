@@ -728,12 +728,32 @@ function start(){
     starMat.color.lerp(target.star,f); suni.uCol.value.lerp(target.snow,f); }
 
   /* ---------- sizing ---------- */
-  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
+  var W=1,Hh=1,zoom=1,baseDist=8,lookY=-0.5,dprScale=1,slowAcc=0,slowN=0,slowRun=0,tryStep=0,tryFrom=1,tryAvg=0,tryLow=0,keptAvg=0,sheetK=0,sheetD=8,sheetLY=-0.5,cardFormEl=document.getElementById('cardForm');
+  /* Phones draw at their own resolution (up to 3x): the digits are about 10px tall and turn to mush when stretched. */
+  /* ?stat in the address shows the frame rate and drawing size in a corner, for checking on a real phone */
+  var statEl=null; if(/[?&]stat\b/.test(location.search)){ statEl=document.createElement('div'); statEl.id='stat'; document.body.appendChild(statEl); }
+  function dprCap(){ return Math.min(window.devicePixelRatio||1,MOBILE&&!flat?3:2); }
+  function setDpr(){ var dpr=Math.max(0.75,dprCap()*dprScale); renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false); uni.uPx.value=Hh*dpr*0.5/Math.tan(camera.fov*Math.PI/360); }
+  /* A slow frame rate is not proof of a slow GPU: Low Power Mode and some in-app browsers hold every page at 30fps.
+     So when frames are slow, the lowest resolution (1.5x) is tried for under a second to learn how short a frame can get here.
+     The sharpest of full, 2x and 1.5x that stays within 6% of that is kept: sharp where the limit is the cap, smooth where it is the GPU. */
+  function tuneDpr(avg){
+    var low=Math.min(1,1.5/dprCap()), mid=Math.min(1,2/dprCap());
+    if(tryStep===1){ tryLow=avg;
+      if(tryAvg<=avg*1.06){ tryStep=0; dprScale=tryFrom; keptAvg=tryAvg; }
+      else if(mid>low+0.01&&mid<tryFrom-0.01){ tryStep=2; dprScale=mid; }
+      else { tryStep=0; keptAvg=avg; }
+      setDpr(); return; }
+    if(tryStep===2){ tryStep=0; keptAvg=avg; if(avg>tryLow*1.06){ dprScale=low; keptAvg=tryLow; setDpr(); } return; }
+    if(avg<=0.025||(keptAvg&&avg<keptAvg*1.3)||dprScale<=low+0.001){ slowRun=0; return; }
+    if(++slowRun<2) return;      /* one slow stretch can be a hiccup */
+    slowRun=0; tryStep=1; tryFrom=dprScale; tryAvg=avg; dprScale=low; setDpr();
+  }
   function resize(){
-    var ow=W, oh=Hh; W=window.innerWidth||1; Hh=window.innerHeight||1; var dpr=Math.max(0.75,Math.min(window.devicePixelRatio||1,2)*dprScale);
-    renderer.setPixelRatio(dpr); renderer.setSize(W,Hh,false);
+    var ow=W, oh=Hh; W=window.innerWidth||1; Hh=window.innerHeight||1;
+    setDpr();
     camera.aspect=W/Hh; camera.updateProjectionMatrix();
-    uni.uAspect.value=W/Hh; uni.uPx.value=Hh*dpr*0.5/Math.tan(camera.fov*Math.PI/360);
+    uni.uAspect.value=W/Hh;
     layoutCam(true);
     if(mode===1&&(textBox||W<Hh)&&(W!==ow||Hh!==oh)) buildText();      /* the text was placed in pixels: place it again for the new screen */
   }
@@ -1105,7 +1125,8 @@ function start(){
     var y=now.getFullYear(), x=new Date(y,11,25);
     if(now.getMonth()===11&&now.getDate()===25){ cdEl.textContent='xmas = 1 (true)'; return; }
     if(now>x) x=new Date(y+1,11,25);
-    var d=Math.floor((x-now)/1000), dd=Math.floor(d/86400), hh=Math.floor(d%86400/3600), mm=Math.floor(d%3600/60), ss=d%60;
+    /* D-n counts calendar days, the way people say it: the 24th is D-1 from its first minute to its last. The clock beside it counts the time left. */
+    var d=Math.floor((x-now)/1000), dd=Math.round((x-new Date(y,now.getMonth(),now.getDate()))/86400000), hh=Math.floor(d%86400/3600), mm=Math.floor(d%3600/60), ss=d%60;
     cdEl.textContent='xmas d-'+dd; cdbEl.textContent=' · '+bin(hh,5)+':'+bin(mm,6)+':'+bin(ss,6);
   }
 
@@ -1117,7 +1138,7 @@ function start(){
   function ignite(){ starLit=1; starKick=1.7; v3.copy(star.position); pulseAt(v3); arp([79,84,88,91],0.1,0.07); grownEl.textContent=countsText(); if(!locked) demoLeft=Math.min(chars.length,22); decodeIdx=0; decodeAt=time+0.9; }
   function frame(now){
     var rawDt=(now-last)/1000, dt=Math.min(0.05,rawDt); last=now; time+=dt;
-    if(rawDt<0.5&&time>3.5){ slowAcc+=rawDt; if(++slowN>=50){ if(slowAcc/slowN>0.025&&dprScale>0.6){ dprScale=Math.max(0.6,dprScale*0.8); resize(); } slowAcc=0; slowN=0; } }
+    if(rawDt<0.5&&time>3.5){ slowAcc+=rawDt; if(++slowN>=(tryStep?22:50)||slowAcc>1.5){ if(statEl) statEl.textContent=Math.round(slowN/slowAcc)+' fps · '+canvas.width+'×'+canvas.height+' · '+(canvas.width/W).toFixed(2)+'x'; tuneDpr(slowAcc/slowN); slowAcc=0; slowN=0; } }
     if(rzDirty||((window.innerWidth||1)!==W||(window.innerHeight||1)!==Hh)&&!kbdOpen()){ rzDirty=false; resize(); }
     sheetK+=((sheet.hidden?0:1)-sheetK)*Math.min(1,dt*4);
     baseDist+=(baseDistT-baseDist)*Math.min(1,dt*5); lookY+=(lookYT-lookY)*Math.min(1,dt*5);
