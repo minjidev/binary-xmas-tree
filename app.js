@@ -895,12 +895,12 @@ function start(){
   var locked=false, revealHold=false, hintEl=document.getElementById('hint'), previewing=false, pvEl=document.getElementById('pv'), sendMode='send',
       toLine=document.getElementById('toLine'), fromLine=document.getElementById('fromLine'), sendBtn=document.getElementById('sendBtn'),
       sheet=document.getElementById('sheet'), fTo=document.getElementById('f-to'), fFrom=document.getElementById('f-from'), fMsg=document.getElementById('f-msg'),
-      fLink=document.getElementById('f-link'), linkBox=document.getElementById('linkBox'), fNote=document.getElementById('f-note'), card=null;
+      fLink=document.getElementById('f-link'), linkBox=document.getElementById('linkBox'), fNote=document.getElementById('f-note'), card=null, viaCard=false;   /* viaCard: this page was opened from someone's card link (a preview does not count) */
   var badEl=document.getElementById('bad');
   function showBad(){ badEl.textContent=T('bad'); badEl.hidden=false; track('link_invalid',{},true);
     try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} }      /* drop the broken fragment so it is not passed on */
   badEl.addEventListener('click',function(){ badEl.hidden=true; });
-  function readHash(){ var r=Card.readCard(hashNow()); if(r.status==='ok'){ badEl.hidden=true; if(typeof endLook==='function'&&look) endLook(); applyCard(r.card); track('card_view',{role:'recipient'},true); } else if(r.status==='bad') showBad(); }
+  function readHash(){ var r=Card.readCard(hashNow()); if(r.status==='ok'){ badEl.hidden=true; if(typeof endLook==='function'&&look) endLook(); applyCard(r.card); viaCard=true; track('card_view',{role:'recipient'},true); } else if(r.status==='bad') showBad(); }
   function applyCard(c){
     card=c; locked=true; state.msg=c.msg; input.value=''; setMessage(c.msg); setTheme(c.theme,true);
     setView(0);
@@ -1060,8 +1060,8 @@ function start(){
   function sendLabel(){ return T(navigator.share?'share':'copy'); }
   function copyCard(btn,label){
     var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name; fLink.value=url;
-    function done(){ track('link_share',{method:'copy',theme:state.theme,lang:L()}); btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }
-    function manual(){ if(previewing) exitPreview(); track('link_share',{method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
+    function done(){ track('link_share',{role:viaCard?'recipient':'visitor',method:'copy',theme:state.theme,lang:L()}); btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }
+    function manual(){ if(previewing) exitPreview(); track('link_share',{role:viaCard?'recipient':'visitor',method:'manual',theme:state.theme,lang:L()}); linkBox.hidden=false; fNote.textContent=T('manual'); try{ fLink.focus(); fLink.select(); }catch(x){} }
     try{ navigator.clipboard.writeText(url).then(done,manual); }catch(x){ manual(); }
   }
   /* Where the system share sheet exists the send button opens it with the link alone: the link preview already carries the words.
@@ -1071,7 +1071,7 @@ function start(){
     var name=cardName(); if(!name) return; var url=SHARE_BASE+'#'+name, copied=null;
     try{ copied=navigator.clipboard.writeText(url).then(function(){ return true; },function(){ return false; }); }catch(x){}
     function closed(){ if(copied) copied.then(function(ok){ if(!ok) return; btn.textContent=T('copied'); setTimeout(function(){ btn.textContent=label(); },2200); }); }
-    try{ navigator.share({url:url}).then(function(){ track('link_share',{method:'share',theme:state.theme,lang:L()}); closed(); },function(e){ if(e&&e.name==='AbortError') closed(); else copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
+    try{ navigator.share({url:url}).then(function(){ track('link_share',{role:viaCard?'recipient':'visitor',method:'share',theme:state.theme,lang:L()}); closed(); },function(e){ if(e&&e.name==='AbortError') closed(); else copyCard(btn,label); }); }catch(x){ copyCard(btn,label); }
   }
   /* preview exactly what the recipient will see */
   var pvBtn=document.getElementById('pvBtn');
