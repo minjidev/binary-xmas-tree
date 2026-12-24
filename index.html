@@ -227,8 +227,9 @@ body.knows h1 .c,body.reading h1 .c,body.locked h1 .c{animation:none}
 @media (hover:hover){ h1 .c:hover{color:var(--acc);text-shadow:0 0 14px var(--acc)} }
 @media (prefers-reduced-motion:reduce){ h1 .c{animation:none} }
 h1 .c.on{color:var(--acc);text-shadow:0 0 16px var(--acc)}
+#stat{position:fixed;left:8px;bottom:8px;z-index:9;font:400 11px/1 var(--mono);color:#fff;background:rgba(0,0,0,.6);padding:5px 7px;border-radius:6px;pointer-events:none}
 #fly{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-#fly b{position:absolute;left:0;top:0;font:700 13px/1 var(--mono);color:#fffaf0;text-shadow:0 0 10px var(--acc),0 0 3px #fff;will-change:transform,opacity}
+#fly canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #lift{position:fixed;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap;color:#f3ebdd;
   font:400 38px/1 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Batang",serif;text-shadow:0 0 18px var(--acc),0 0 5px color-mix(in srgb,var(--acc) 70%,transparent)}
 #grown{opacity:0;transition:opacity .9s}
@@ -301,8 +302,10 @@ body.composing .bottom,body.composing .hint{visibility:hidden}
 /* first look (once per browser): the start screen's words and buttons wait until the tree stands. boot: they stay unseen until app.js
    has decided, so they do not flash first; if it never runs they come in by themselves */
 #look{position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;transition:opacity .5s;touch-action:none}
-#skip{position:fixed;left:50%;transform:translateX(-50%);bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));z-index:6;background:none;border:0;padding:14px 18px;font:400 13px/1 "Diphylleia","AppleMyungjo",serif;letter-spacing:.06em;color:var(--dim);cursor:pointer}
+#skip{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:6;background:none;border:0;padding:14px 18px;font:400 13px/1 "Diphylleia","AppleMyungjo",serif;letter-spacing:.06em;color:var(--dim);cursor:pointer}
 #skip[hidden]{display:none}
+#cap{position:fixed;left:0;right:0;z-index:6;margin:0;text-align:center;font:400 17px/1.6 "Diphylleia","Nanum Myeongjo","AppleMyungjo","Noto Serif KR","Batang",serif;letter-spacing:.06em;color:var(--acc);opacity:0;transform:translateY(5px);transition:opacity .28s,transform .5s;pointer-events:none;text-shadow:0 0 10px #000,0 0 4px #000}
+#cap.on{opacity:1;transform:none}
 .bottom{transition:opacity .9s ease}
 body.looking .bottom,body.looking .hint,body.looking #cue{opacity:0!important;pointer-events:none;transition:none}
 body.boot .bottom{animation:boot .4s 3s both}
@@ -339,6 +342,7 @@ body.locked #lead,body.revealing #lead,body.opened #lead,body.mine #lead,body.re
 <div id="bad" hidden role="alert"></div>
 <div id="fly" aria-hidden="true"></div>
 <button id="skip" type="button" hidden>건너뛰기</button>
+<p id="cap" aria-hidden="true"></p>
 <div id="lift" aria-hidden="true"></div>
 <div id="cue" aria-hidden="true"><i></i><i></i><span></span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
