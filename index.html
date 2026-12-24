@@ -222,6 +222,7 @@ body.knows h1 .c,body.reading h1 .c,body.locked h1 .c{animation:none}
 @media (hover:hover){ h1 .c:hover{color:var(--acc);text-shadow:0 0 14px var(--acc)} }
 @media (prefers-reduced-motion:reduce){ h1 .c{animation:none} }
 h1 .c.on{color:var(--acc);text-shadow:0 0 16px var(--acc)}
+#stat{position:fixed;left:8px;bottom:8px;z-index:9;font:400 11px/1 var(--mono);color:#fff;background:rgba(0,0,0,.6);padding:5px 7px;border-radius:6px;pointer-events:none}
 #fly{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #fly b{position:absolute;left:0;top:0;font:700 13px/1 var(--mono);color:#fffaf0;text-shadow:0 0 10px var(--acc),0 0 3px #fff;will-change:transform,opacity}
 #lift{position:fixed;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap;color:#f3ebdd;
