@@ -1117,7 +1117,8 @@ function start(){
     var y=now.getFullYear(), x=new Date(y,11,25);
     if(now.getMonth()===11&&now.getDate()===25){ cdEl.textContent='xmas = 1 (true)'; return; }
     if(now>x) x=new Date(y+1,11,25);
-    var d=Math.floor((x-now)/1000), dd=Math.floor(d/86400), hh=Math.floor(d%86400/3600), mm=Math.floor(d%3600/60), ss=d%60;
+    /* D-n counts calendar days, the way people say it: the 24th is D-1 from its first minute to its last. The clock beside it counts the time left. */
+    var d=Math.floor((x-now)/1000), dd=Math.round((x-new Date(y,now.getMonth(),now.getDate()))/86400000), hh=Math.floor(d%86400/3600), mm=Math.floor(d%3600/60), ss=d%60;
     cdEl.textContent='xmas d-'+dd; cdbEl.textContent=' · '+bin(hh,5)+':'+bin(mm,6)+':'+bin(ss,6);
   }
 
